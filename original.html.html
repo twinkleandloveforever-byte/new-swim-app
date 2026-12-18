@@ -3,13 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <base target="_top" />
+  <script>
+    /* Embed-safety shim (Claude Artifacts preview / Google Sites iframe). Additive only. */
+    (function () {
+      function storageWorks(name) {
+        try {
+          var s = window[name];
+          s.setItem('__sws_embed_probe__', '1');
+          s.removeItem('__sws_embed_probe__');
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+      function makeMemoryStorage() {
+        var mem = {};
+        return {
+          getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+          setItem: function (k, v) { mem[k] = String(v); },
+          removeItem: function (k) { delete mem[k]; },
+          clear: function () { mem = {}; },
+          key: function (i) { var ks = Object.keys(mem); return i < ks.length ? ks[i] : null; },
+          get length() { return Object.keys(mem).length; }
+        };
+      }
+      ['localStorage', 'sessionStorage'].forEach(function (name) {
+        if (storageWorks(name)) return;
+        var store = makeMemoryStorage();
+        try {
+          Object.defineProperty(window, name, { configurable: true, get: function () { return store; } });
+        } catch (e) { /* leave as-is */ }
+      });
+      ['pushState', 'replaceState'].forEach(function (method) {
+        var original = window.history && window.history[method];
+        if (typeof original !== 'function') return;
+        window.history[method] = function () {
+          try {
+            return original.apply(window.history, arguments);
+          } catch (e) {
+            console.warn('history.' + method + ' blocked in embedded frame:', e);
+          }
+        };
+      });
+    })();
+  </script>
   <title>Swim with Sairy — Private Swim Coaching &amp; Scheduling Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.86.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -1180,7 +1225,52 @@
           .replace(/\)/g, '\\)');
       }
 
-      function buildLightweightWaiverPdfBlob({ title, signerName, signedAtIso, bodyLines = [], signatureDataUrl = '' }) {
+      function collectWaiverDocumentLines(rootEl) {
+        if (!rootEl) return [];
+        const out = [];
+        rootEl.querySelectorAll('p, label').forEach(node => {
+          if (node.tagName === 'LABEL' && !node.querySelector('input[type="checkbox"]')) return;
+          const txt = (node.textContent || '').replace(/\s+/g, ' ').trim();
+          if (txt) {
+            out.push(txt);
+            out.push('');
+          }
+        });
+        return out;
+      }
+
+      function canvasToWhiteJpeg(canvas) {
+        try {
+          const w = canvas.width || 0;
+          const h = canvas.height || 0;
+          if (!w || !h) return null;
+          const tmp = document.createElement('canvas');
+          tmp.width = w;
+          tmp.height = h;
+          const ctx = tmp.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(canvas, 0, 0);
+          const b64 = (tmp.toDataURL('image/jpeg', 0.92).split(',')[1]) || '';
+          if (!b64) return null;
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return { bytes, width: w, height: h };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function buildLightweightWaiverPdfBlob({ title, signerName, signedAtIso, bodyLines = [], signatureDataUrl = '', signatureJpeg = null }) {
+        const enc = new TextEncoder();
+        const clean = (s) => String(s == null ? '' : s)
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2013\u2014]/g, '-')
+          .replace(/\u2026/g, '...')
+          .replace(/\u00A0/g, ' ');
+
         const lines = [
           `SWIM WITH SAIRY - ${title}`,
           `Legal Signer Name: ${signerName}`,
@@ -1188,13 +1278,20 @@
           `------------------------------------------------------------`,
           ...bodyLines,
           `------------------------------------------------------------`,
-          `Electronic Signature Captured & Verified via Swim with Sairy`,
-          `Signature Digest Preview: ${signatureDataUrl.slice(0, 64)}...`
+          `Electronic Signature Captured & Verified via Swim with Sairy`
         ];
+        if (!signatureJpeg) {
+          lines.push(`Signature Digest Preview: ${signatureDataUrl.slice(0, 64)}...`);
+        }
 
         const wrappedLines = [];
-        lines.forEach(line => {
-          const words = String(line).split(' ');
+        lines.forEach(raw => {
+          const line = clean(raw);
+          if (line.trim() === '') {
+            wrappedLines.push('');
+            return;
+          }
+          const words = line.split(' ');
           let current = '';
           words.forEach(w => {
             if ((current + ' ' + w).trim().length > 84) {
@@ -1204,43 +1301,109 @@
               current = (current + ' ' + w).trim();
             }
           });
-          if (current) wrappedLines.push(current);
+          if (current) wrappedLines.push(current.trim());
         });
 
-        let contentStream = 'BT\n/F1 10 Tf\n50 750 Td\n14 TL\n';
-        wrappedLines.slice(0, 48).forEach((ln, idx) => {
-          if (idx === 0) {
-            contentStream += `(${escapePdfText(ln)}) Tj\n`;
-          } else {
-            contentStream += `T* (${escapePdfText(ln)}) Tj\n`;
-          }
-        });
-        contentStream += 'ET';
-
-        const objects = [
-          '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
-          '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
-          '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
-          `4 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}\nendstream\nendobj\n`,
-          '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n'
-        ];
-
-        let pdf = '%PDF-1.4\n';
-        const offsets = [0];
-        objects.forEach(obj => {
-          offsets.push(pdf.length);
-          pdf += obj;
-        });
-
-        const xrefStart = pdf.length;
-        pdf += `xref\n0 ${objects.length + 1}\n`;
-        pdf += '0000000000 65535 f \n';
-        for (let i = 1; i <= objects.length; i++) {
-          pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+        const LINES_PER_PAGE = 46;
+        const LEADING = 14;
+        const TOP_Y = 750;
+        const pages = [];
+        for (let i = 0; i < wrappedLines.length; i += LINES_PER_PAGE) {
+          pages.push(wrappedLines.slice(i, i + LINES_PER_PAGE));
         }
-        pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+        if (pages.length === 0) pages.push([]);
 
-        return new Blob([pdf], { type: 'application/pdf' });
+        let sigW = 0;
+        let sigH = 0;
+        if (signatureJpeg) {
+          sigW = Math.min(240, signatureJpeg.width);
+          sigH = sigW * (signatureJpeg.height / signatureJpeg.width);
+          const lastCount = pages[pages.length - 1].length;
+          const yEnd = TOP_Y - LEADING * lastCount;
+          if (yEnd - (sigH + 40) < 50) pages.push([]);
+        }
+
+        const imgId = signatureJpeg ? 4 : 0;
+        const firstPageId = signatureJpeg ? 5 : 4;
+        const resources = signatureJpeg
+          ? '<< /Font << /F1 3 0 R >> /XObject << /Im1 4 0 R >> >>'
+          : '<< /Font << /F1 3 0 R >> >>';
+
+        const objects = [];
+        const kids = pages.map((_, i) => `${firstPageId + i * 2} 0 R`).join(' ');
+        objects.push(enc.encode('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'));
+        objects.push(enc.encode(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>\nendobj\n`));
+        objects.push(enc.encode('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n'));
+
+        if (signatureJpeg) {
+          const head = enc.encode(
+            `${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${signatureJpeg.width} /Height ${signatureJpeg.height} ` +
+            `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${signatureJpeg.bytes.length} >>\nstream\n`
+          );
+          const tail = enc.encode('\nendstream\nendobj\n');
+          const merged = new Uint8Array(head.length + signatureJpeg.bytes.length + tail.length);
+          merged.set(head, 0);
+          merged.set(signatureJpeg.bytes, head.length);
+          merged.set(tail, head.length + signatureJpeg.bytes.length);
+          objects.push(merged);
+        }
+
+        pages.forEach((pageLines, i) => {
+          const pageId = firstPageId + i * 2;
+          const contentId = pageId + 1;
+          let stream = `BT\n/F1 10 Tf\n50 ${TOP_Y} Td\n${LEADING} TL\n`;
+          pageLines.forEach((ln, idx) => {
+            if (idx === 0) {
+              if (ln !== '') stream += `(${escapePdfText(ln)}) Tj\n`;
+            } else if (ln === '') {
+              stream += 'T*\n';
+            } else {
+              stream += `T* (${escapePdfText(ln)}) Tj\n`;
+            }
+          });
+          stream += 'ET\n';
+
+          if (signatureJpeg && i === pages.length - 1) {
+            const yEnd = TOP_Y - LEADING * pageLines.length;
+            const labelY = yEnd - 18;
+            const imgY = labelY - 8 - sigH;
+            stream += `BT\n/F1 10 Tf\n50 ${labelY.toFixed(2)} Td\n(Signature:) Tj\nET\n`;
+            stream += `q\n${sigW.toFixed(2)} 0 0 ${sigH.toFixed(2)} 50 ${imgY.toFixed(2)} cm\n/Im1 Do\nQ\n`;
+          }
+
+          const streamBytes = enc.encode(stream);
+          objects.push(enc.encode(
+            `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentId} 0 R /Resources ${resources} >>\nendobj\n`
+          ));
+          const cHead = enc.encode(`${contentId} 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n`);
+          const cTail = enc.encode('endstream\nendobj\n');
+          const cMerged = new Uint8Array(cHead.length + streamBytes.length + cTail.length);
+          cMerged.set(cHead, 0);
+          cMerged.set(streamBytes, cHead.length);
+          cMerged.set(cTail, cHead.length + streamBytes.length);
+          objects.push(cMerged);
+        });
+
+        const parts = [];
+        const offsets = [0];
+        let pos = 0;
+        const headerBytes = enc.encode('%PDF-1.4\n');
+        parts.push(headerBytes);
+        pos += headerBytes.length;
+        objects.forEach(obj => {
+          offsets.push(pos);
+          parts.push(obj);
+          pos += obj.length;
+        });
+
+        let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+        for (let i = 1; i <= objects.length; i++) {
+          xref += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+        }
+        xref += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF`;
+        parts.push(enc.encode(xref));
+
+        return new Blob(parts, { type: 'application/pdf' });
       }
 
       async function archiveSignedWaiverArtifacts({
@@ -1260,7 +1423,8 @@
           signerName,
           signedAtIso,
           bodyLines,
-          signatureDataUrl
+          signatureDataUrl,
+          signatureJpeg: canvasToWhiteJpeg(canvas)
         });
 
         const [pngBuf, pdfBuf] = await Promise.all([
@@ -5291,7 +5455,7 @@
             mediaReleaseOptedIn: mediaOptIn,
             title: 'ADULT PARTICIPANT LIABILITY WAIVER & RELEASE',
             bodyLines: [
-              'Participant voluntarily assumes inherent aquatic risks and releases Swim with Sairy from ordinary negligence.',
+              ...collectWaiverDocumentLines(document.getElementById('adultWaiverTimestamp')?.closest('.space-y-3')),
               `Optional Photo/Media Release Opt-In: ${mediaOptIn ? 'YES' : 'NO'}`
             ],
             canvas: adultCanvas
@@ -5308,7 +5472,7 @@
               mediaReleaseOptedIn: mediaOptIn,
               title: 'MINOR SWIMMER LIABILITY & ON-SITE SUPERVISION WAIVER',
               bodyLines: [
-                'Parent/Guardian consents to minor swimmer participation and agrees to remain on-site at the pool deck for all lessons.',
+                ...collectWaiverDocumentLines(document.getElementById('minorWaiverSection')),
                 `Parent/Guardian Signer: ${minorGuardianName}`
               ],
               canvas: minorCanvas
@@ -5422,7 +5586,7 @@
             mediaReleaseOptedIn: false,
             title: 'EMPLOYEE INSTRUCTOR ONBOARDING, SAFETY & CONFIDENTIALITY WAIVER',
             bodyLines: [
-              'Instructor affirms active aquatic safety/CPR readiness, pool-deck supervision protocols, and client data confidentiality.',
+              ...collectWaiverDocumentLines(document.getElementById('employeeWaiverTimestamp')?.closest('.space-y-3')),
               `Instructor Legal Name: ${signerName}`
             ],
             canvas: empCanvas
