@@ -1,0 +1,9 @@
+{
+  "name": "project",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node -e \"const http=require('http'),fs=require('fs');const html=fs.readFileSync('original.html.html');const s=http.createServer((req,res)=>{const p=(req.url||'/').split('?')[0];if(p==='/'||p==='/index.html'||p==='/original.html.html'){res.statusCode=200;res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control','no-store');res.end(html);}else{res.statusCode=404;res.setHeader('Content-Type','text/plain');res.end('Not found');}});const port=process.env.PORT||3000;const host=process.env.HOST||'0.0.0.0';s.listen(port,host,()=>{console.log('Dev server running at http://'+host+':'+port);});\"",
+    "start": "npm run dev"
+  }
+}
