@@ -137,9 +137,6 @@
     }
     .toast-enter { animation: slideInRight 0.28s ease-out forwards; }
   </style>
-  <meta property="og:image" content="https://bolt.new/static/og_default.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://bolt.new/static/og_default.png">
 </head>
 <body class="bg-slate-50 text-ocean-950 antialiased selection:bg-cyan-200 selection:text-ocean-950 overflow-x-hidden max-w-full">
 
@@ -406,11 +403,29 @@
 
       <div id="payoutSummary" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4"></div>
 
+      <p id="payoutNothingNote" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">No finished, unpaid lessons yet. A payment needs at least one finished lesson, so a bonus-only payment is not allowed.</p>
+
       <div id="payoutFormSection" class="space-y-3">
-        <div>
-          <label for="payoutThroughInput" class="block text-[11px] font-bold uppercase text-ocean-600 mb-1">Pay lessons that finished through</label>
-          <input type="datetime-local" id="payoutThroughInput" class="w-full px-3 py-2 rounded-xl border border-ocean-200 text-sm focus:outline-none focus:border-cyan-500" />
-          <p class="text-[10px] text-ocean-400 mt-1">Defaults to now. Pick an earlier time to pay only part of what is owed; the rest stays owed.</p>
+        <div class="space-y-2">
+          <span class="block text-[11px] font-bold uppercase text-ocean-600">Payment</span>
+          <label class="flex items-center gap-2 text-xs font-bold text-ocean-950 bg-ocean-50 border border-ocean-100 rounded-xl px-3 py-2 cursor-pointer">
+            <input type="radio" name="payoutMode" id="payoutModeEstimated" value="estimated" checked />
+            Pay the estimated amount (all finished lessons)
+          </label>
+          <label class="flex items-center gap-2 text-xs font-bold text-ocean-950 bg-ocean-50 border border-ocean-100 rounded-xl px-3 py-2 cursor-pointer">
+            <input type="radio" name="payoutMode" id="payoutModeCustom" value="custom" />
+            Pay a custom amount
+          </label>
+          <div id="payoutCustomWrap" class="hidden">
+            <label for="payoutCustomAmountInput" class="block text-[11px] font-bold uppercase text-ocean-600 mb-1">Custom amount ($, can be 0.00)</label>
+            <input type="text" inputmode="decimal" id="payoutCustomAmountInput" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-ocean-200 text-sm focus:outline-none focus:border-cyan-500" />
+          </div>
+          <p id="payoutDiffNote" class="text-[11px] text-ocean-500"></p>
+          <div id="payoutReasonWrap" class="hidden">
+            <label for="payoutReasonInput" class="block text-[11px] font-bold uppercase text-ocean-600 mb-1">Reason (required, differs from estimate)</label>
+            <input type="text" id="payoutReasonInput" maxlength="200" class="w-full px-3 py-2 rounded-xl border border-ocean-200 text-sm focus:outline-none focus:border-cyan-500" />
+          </div>
+          <p class="text-[10px] text-ocean-400">Paying marks every finished, unpaid lesson as paid and returns the owed balance to $0.00. Less than the estimate is forgiven; more is a bonus.</p>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -463,7 +478,7 @@
       <div id="bookNowSlotsList" class="max-h-56 overflow-y-auto space-y-2 mb-4 bg-ocean-50 p-3.5 rounded-2xl border border-ocean-100 text-xs"></div>
 
       <div id="bookNowPolicyNote" class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 mb-5 leading-relaxed">
-        <strong>Booking Policy:</strong> Each booked lesson deducts 1 credit of your chosen session duration and locks on the schedule. Weekly payouts run through Saturday at 10:00 PM.
+        <strong>Booking Policy:</strong> Each booked lesson deducts 1 credit of your chosen session duration and locks on the schedule.
       </div>
 
       <div class="flex gap-3">
@@ -1100,6 +1115,19 @@
           }
         }
         appState.pendingSignupZip = null;
+
+        // Remember the zone this browser reports, so an instructor without a ZIP still gets a time zone.
+        if (supabaseClient && fetchedRow && String(fetchedRow.role || '').toLowerCase() === 'employee'
+            && fetchedRow.detected_timezone !== getViewerTimeZone()) {
+          try {
+            await supabaseClient
+              .from('profiles')
+              .update({ detected_timezone: getViewerTimeZone() })
+              .eq('id', authUser.id);
+          } catch (err) {
+            console.warn('Unable to save detected time zone:', err);
+          }
+        }
 
         const cleanRole = (fetchedRow?.role || '').trim().toLowerCase();
         const resolvedRole = ['client', 'employee', 'admin'].includes(cleanRole)
@@ -1796,15 +1824,20 @@
         return dateStr < currentDateStr;
       }
 
-      function isSlotInPast(dateStr, startMins) {
+      function isSlotInPast(dateStr, startMins, tz = null) {
+        if (tz) {
+          try {
+            return zonedWallToEpoch(dateStr, startMins, tz) <= Date.now();
+          } catch (e) { /* fall back to the viewer clock below */ }
+        }
         const { dateStr: currentDateStr, timeMins: currentTimeMins } = getCurrentReferenceTime();
         if (dateStr < currentDateStr) return true;
         if (dateStr === currentDateStr && startMins <= currentTimeMins) return true;
         return false;
       }
 
-      function isSlotUnavailableByDateRange(dateStr, startMins) {
-        if (isSlotInPast(dateStr, startMins)) {
+      function isSlotUnavailableByDateRange(dateStr, startMins, tz = null) {
+        if (isSlotInPast(dateStr, startMins, tz)) {
           return { unavailable: true, reason: 'Unavailable (Past Time)' };
         }
         if (isDateBeyondThreeMonths(dateStr)) {
@@ -1822,6 +1855,176 @@
         if (prefix >= 800 && prefix <= 847) return 'America/Denver (MST)';
         return 'America/Chicago (CST)';
       }
+
+      // ---- Time zone helpers -------------------------------------------------
+      // Lessons are stored as wall-clock date + start time in the INSTRUCTOR'S time zone
+      // (derived from the instructor ZIP). Every viewer sees them converted into the time
+      // zone their browser detects, so a client in another zone books and sees the right time.
+      function getViewerTimeZone() {
+        try {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago';
+        } catch (e) {
+          return 'America/Chicago';
+        }
+      }
+
+      function getViewerZoneLabel() {
+        const tz = getViewerTimeZone();
+        try {
+          const short = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' })
+            .formatToParts(new Date())
+            .find(p => p.type === 'timeZoneName');
+          return short && short.value ? `${tz} (${short.value})` : tz;
+        } catch (e) {
+          return tz;
+        }
+      }
+
+      function getIanaFromTimezoneLabel(label) {
+        const m = String(label || '').match(/^([A-Za-z_]+\/[A-Za-z_]+(?:\/[A-Za-z_]+)?)/);
+        return m ? m[1] : 'America/Chicago';
+      }
+
+      function getInstructorIana(emp) {
+        if (!emp) return 'America/Chicago';
+        return getIanaFromTimezoneLabel(emp.timezone || getTimezoneFromZip(emp.zip));
+      }
+
+      function getActiveInstructorIana() {
+        const pub = getPublicVisibleInstructors();
+        const inst = pub.find(e => e.id === appState.selectedInstructorId) || pub[0] || null;
+        return getInstructorIana(inst);
+      }
+
+      function tzOffsetMs(epochMs, tz) {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz,
+          hourCycle: 'h23',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        }).formatToParts(new Date(epochMs));
+        const p = {};
+        parts.forEach(x => { p[x.type] = x.value; });
+        const asUtc = Date.UTC(
+          Number(p.year), Number(p.month) - 1, Number(p.day),
+          Number(p.hour) % 24, Number(p.minute), Number(p.second)
+        );
+        return asUtc - Math.floor(epochMs / 1000) * 1000;
+      }
+
+      function zonedWallToEpoch(dateStr, mins, tz) {
+        const [y, m, d] = String(dateStr).slice(0, 10).split('-').map(Number);
+        const naive = Date.UTC(y, m - 1, d, 0, Number(mins) || 0, 0);
+        let t = naive - tzOffsetMs(naive, tz);
+        t = naive - tzOffsetMs(t, tz);
+        return t;
+      }
+
+      function epochToZonedWall(epochMs, tz) {
+        const d = new Date(epochMs + tzOffsetMs(epochMs, tz));
+        const pad = n => String(n).padStart(2, '0');
+        return {
+          dateStr: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`,
+          mins: d.getUTCHours() * 60 + d.getUTCMinutes()
+        };
+      }
+
+      function viewerShift(dateStr, mins, instructorTz) {
+        const viewerTz = getViewerTimeZone();
+        if (!dateStr || viewerTz === instructorTz) return null;
+        try {
+          const epoch = zonedWallToEpoch(dateStr, mins, instructorTz);
+          if (tzOffsetMs(epoch, viewerTz) === tzOffsetMs(epoch, instructorTz)) return null;
+          return epochToZonedWall(epoch, viewerTz);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function formatTimeForViewer(dateStr, mins, instructorTz) {
+        const shifted = viewerShift(dateStr, mins, instructorTz);
+        return formatMinutesTo12Hour(shifted ? shifted.mins : mins);
+      }
+
+      function formatDateForViewer(dateStr, mins, instructorTz) {
+        const shifted = viewerShift(dateStr, mins, instructorTz);
+        return shifted ? shifted.dateStr : String(dateStr || '').slice(0, 10);
+      }
+
+      function formatRangeForViewer(dateStr, startMins, durationMins, instructorTz) {
+        return `${formatTimeForViewer(dateStr, startMins, instructorTz)} – ${formatTimeForViewer(dateStr, startMins + (Number(durationMins) || 0), instructorTz)}`;
+      }
+
+      function isValidIanaZone(tz) {
+        if (!tz || typeof tz !== 'string') return false;
+        try {
+          new Intl.DateTimeFormat('en-US', { timeZone: tz });
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // Short zone name such as PST or CST at a given moment.
+      function zoneAbbr(tz, epochMs) {
+        try {
+          const part = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' })
+            .formatToParts(new Date(epochMs))
+            .find(p => p.type === 'timeZoneName');
+          return part && part.value ? part.value : tz;
+        } catch (e) {
+          return tz;
+        }
+      }
+
+      // Admin view: "Instructor's TZ: 9:00 AM PST · 11:00 AM CST". Empty when both clocks read the same.
+      function formatInstructorAndAdminTimes(dateStr, mins, instructorTz) {
+        try {
+          const adminTz = getViewerTimeZone();
+          if (!dateStr || !instructorTz || adminTz === instructorTz) return '';
+          const epoch = zonedWallToEpoch(dateStr, mins, instructorTz);
+          if (tzOffsetMs(epoch, adminTz) === tzOffsetMs(epoch, instructorTz)) return '';
+          const adminWall = epochToZonedWall(epoch, adminTz);
+          return `<span class="block text-[10px] text-cyan-700 font-semibold">Instructor's TZ: ${formatMinutesTo12Hour(mins)} ${escapeHtml(zoneAbbr(instructorTz, epoch))} · ${formatMinutesTo12Hour(adminWall.mins)} ${escapeHtml(zoneAbbr(adminTz, epoch))}</span>`;
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function lessonEndEpoch(bk, emp) {
+        const dur = Number(bk.durationMins) || LESSON_DURATION_MINS;
+        return zonedWallToEpoch(bk.date, (Number(bk.startMins) || 0) + dur, getInstructorIana(emp));
+      }
+
+      function isLessonOver(bk, emp) {
+        try {
+          return lessonEndEpoch(bk, emp) <= Date.now();
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // Removes finished lessons from the open Employee Portal without a full re-render.
+      function pruneExpiredEmployeeLessonCards() {
+        const cards = document.querySelectorAll('[data-appt-end-epoch]');
+        if (!cards.length) return;
+        const now = Date.now();
+        let removed = 0;
+        cards.forEach(card => {
+          if (Number(card.getAttribute('data-appt-end-epoch')) <= now) {
+            card.remove();
+            removed += 1;
+          }
+        });
+        if (removed > 0 && document.querySelectorAll('[data-appt-end-epoch]').length === 0) {
+          renderApp();
+        }
+      }
+      setInterval(pruneExpiredEmployeeLessonCards, 30000);
 
       function formatMinutesTo12Hour(totalMins) {
         const normalized = ((totalMins % 1440) + 1440) % 1440;
@@ -2261,7 +2464,7 @@
         if (!instructor) {
           return { conflict: true, crossInstructor: false, reason: 'No instructor selected', otherCoachName: null };
         }
-        const rangeCheck = isSlotUnavailableByDateRange(dateStr, startMins);
+        const rangeCheck = isSlotUnavailableByDateRange(dateStr, startMins, getInstructorIana(instructor));
         if (rangeCheck.unavailable) {
           return { conflict: true, crossInstructor: false, reason: rangeCheck.reason, otherCoachName: null };
         }
@@ -2393,7 +2596,13 @@
         const parts = String(b.date || '').slice(0, 10).split('-').map(Number);
         if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return null;
         const mins = (Number(b.startMins) || 0) + (Number(b.durationMins) || LESSON_DURATION_MINS);
-        return new Date(parts[0], parts[1] - 1, parts[2], 0, mins, 0, 0);
+        // A lesson is written in the instructor's zone (saved on the booking, else ZIP / detected zone).
+        const instTz = b.timezone || getInstructorIana(appState.employees.find(e => e.id === b.employeeId));
+        try {
+          return new Date(zonedWallToEpoch(String(b.date).slice(0, 10), mins, instTz));
+        } catch (e) {
+          return new Date(parts[0], parts[1] - 1, parts[2], 0, mins, 0, 0);
+        }
       }
 
       // Payout ledger: a finished, confirmed lesson with no payoutId is "owed".
@@ -2695,6 +2904,8 @@
         expandedEmployeeApptId: null,
         selectedAdminEmployeeId: 'emp_sairy',
         adminDirectorySearch: '',
+        adminOpenSections: [],
+        adminSuperuserTarget: null,
         activeSecretPhotoIndex: null,
 
         reviews: [
@@ -3096,9 +3307,12 @@
                   roleBadge: row.role_badge || 'Certified Swim Instructor',
                   certifications: row.certifications || 'Lifeguard • CPR/AED • WSI Certified',
                   email: row.email || '',
-                  zip: row.zip || '77479',
+                  zip: row.zip || '',
                   locationLabel: row.location_label || 'Sugar Land 77479 • Mobile Coach',
-                  timezone: getTimezoneFromZip(row.zip || '77479'),
+                  timezone: row.zip
+                    ? getTimezoneFromZip(row.zip)
+                    : (isValidIanaZone(row.detected_timezone) ? row.detected_timezone : getTimezoneFromZip(null)),
+                  detectedTimezone: row.detected_timezone || null,
                   avatar: row.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
                   bio: row.bio || 'Certified private swim coach serving Sugar Land and surrounding communities.',
                   pendingBio: row.pending_bio || null,
@@ -3158,7 +3372,8 @@
               startMins: Number(b.start_mins),
               durationMins: Number(b.duration_mins) || LESSON_DURATION_MINS,
               status: b.status || 'confirmed',
-              payoutId: b.payout_id || null
+              payoutId: b.payout_id || null,
+              timezone: isValidIanaZone(b.timezone) ? b.timezone : null
             }));
             const localSeedBookings = appState.bookings.filter(b => !isUuid(b.id));
             appState.bookings = [...mappedBookings, ...localSeedBookings];
@@ -3211,7 +3426,9 @@
                 clientId: n.target_user_id,
                 coachName: n.payload?.coachName || 'Instructor',
                 date: n.payload?.date || '',
-                time: n.payload?.time || ''
+                time: n.payload?.time || '',
+                noRefund: n.payload?.refunded === false,
+                creditReturned: n.payload?.refunded === true
               }));
 
             appState.bonusClassNotices = noticesData
@@ -3219,7 +3436,9 @@
               .map(n => ({
                 id: n.id,
                 clientId: n.target_user_id,
-                message: n.message
+                message: n.message,
+                durationMins: Number(n.payload?.durationMins) || 30,
+                count: Number(n.payload?.count || n.payload?.delta) || 1
               }));
 
             appState.employeePaidNotices = noticesData
@@ -3227,7 +3446,10 @@
               .map(n => ({
                 id: n.id,
                 employeeId: n.target_user_id,
-                amount: n.payload?.amount || '0.00'
+                amount: n.payload?.amount || '0.00',
+                estimated: n.payload?.estimated ?? null,
+                difference: n.payload?.difference ?? null,
+                lessonCount: n.payload?.lessonCount ?? null
               }));
           }
 
@@ -4136,7 +4358,7 @@
                 <div class="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-4 sm:px-6 py-3.5 shadow-lg border-2 border-emerald-300 flex items-start sm:items-center justify-between gap-3">
                   <div class="flex items-start sm:items-center gap-3 text-xs sm:text-sm font-bold">
                     <span class="px-2.5 py-0.5 rounded-lg bg-white text-emerald-800 text-[11px] font-extrabold uppercase flex-shrink-0">
-                      +1 Bonus Class
+                      +${notice.count || 1} × ${notice.durationMins || 30}min Bonus
                     </span>
                     <span>
                       ${escapeHtml(notice.message)}
@@ -4169,7 +4391,7 @@
                       Class Cancelled
                     </span>
                     <span>
-                      Coach: <strong>${escapeHtml(notice.coachName)}</strong> • Date: <strong>${escapeHtml(notice.date)}</strong> • Time: <strong>${escapeHtml(notice.time)}</strong>
+                      Coach: <strong>${escapeHtml(notice.coachName)}</strong> • Date: <strong>${escapeHtml(notice.date)}</strong> • Time: <strong>${escapeHtml(notice.time)}</strong>${notice.noRefund ? ' • <strong>No credit returned</strong>' : ''}${notice.creditReturned ? ' • <strong>Credit returned to your balance</strong>' : ''}
                     </span>
                   </div>
                   <button
@@ -4360,14 +4582,14 @@
                   <div class="w-full flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-1.5 bg-red-50 border border-red-300 px-1 sm:px-2 py-0.5 sm:py-1 rounded-md sm:rounded-lg overflow-hidden">
                     <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-red-600 flex-shrink-0"></span>
                     <span class="text-[9px] sm:text-[11px] font-extrabold text-red-900 leading-tight text-center sm:text-left break-words max-w-full">
-                      ${formatMinutesTo12Hour(appt.startMins)}–${formatMinutesTo12Hour(appt.startMins + appt.durationMins)}
+                      ${formatRangeForViewer(appt.date, appt.startMins, appt.durationMins, getInstructorIana(instructor)).replace(' – ', '–')}
                     </span>
                   </div>
                 `).join('') : ''}
 
                 ${isStagedProjected ? `
                   <div class="w-full text-[9px] sm:text-[11px] font-bold text-emerald-800 bg-emerald-100 px-1 sm:px-1.5 py-0.5 rounded leading-tight text-center sm:text-left break-words overflow-hidden">
-                    + ${formatMinutesTo12Hour(appState.selectedStartMins)} (${weeklyProjection.durationMins}m)
+                    + ${formatTimeForViewer(dateStr, appState.selectedStartMins, getInstructorIana(instructor))} (${weeklyProjection.durationMins}m)
                   </div>
                 ` : ''}
 
@@ -4377,7 +4599,7 @@
                     : (isBeyondLimitDay
                         ? `<p class="w-full text-[9px] sm:text-[11px] font-bold text-slate-500 leading-tight text-center sm:text-left truncate">3-Mo Limit</p>`
                         : (instructorWorksDay
-                            ? `<p class="w-full text-[9px] sm:text-[11px] font-semibold text-cyan-700 leading-tight text-center sm:text-left break-words">${formatMinutesTo12Hour(dayCfg.startHour * 60)} - ${formatMinutesTo12Hour(dayCfg.endHour * 60)}</p>`
+                            ? `<p class="w-full text-[9px] sm:text-[11px] font-semibold text-cyan-700 leading-tight text-center sm:text-left break-words">${formatTimeForViewer(dateStr, dayCfg.startHour * 60, getInstructorIana(instructor))} - ${formatTimeForViewer(dateStr, dayCfg.endHour * 60, getInstructorIana(instructor))}</p>`
                             : `<p class="w-full text-[9px] sm:text-[11px] font-medium text-slate-400 leading-tight text-center sm:text-left truncate">Off Duty</p>`))
                 ) : ''}
               </div>
@@ -4424,7 +4646,7 @@
             const resolvedOtherCoachName = status.otherCoachName || (otherBookedMatch ? (appState.employees.find(e => e.id === otherBookedMatch.employeeId)?.name || 'Other Coach') : null);
             return {
               mins: slotMins,
-              label: formatMinutesTo12Hour(slotMins),
+              label: formatTimeForViewer(appState.selectedDateStr, slotMins, getInstructorIana(instructor)),
               conflict: status.conflict,
               crossInstructor: status.crossInstructor,
               reason: status.reason,
@@ -4447,7 +4669,7 @@
                 class="w-full px-3.5 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-ocean-50/60 transition"
               >
                 <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
-                  <span class="font-display font-bold text-sm text-ocean-950 whitespace-nowrap">${formatMinutesTo12Hour(h * 60)}</span>
+                  <span class="font-display font-bold text-sm text-ocean-950 whitespace-nowrap">${formatTimeForViewer(appState.selectedDateStr, h * 60, getInstructorIana(instructor))}</span>
                   <span class="text-xs text-ocean-600 whitespace-nowrap">${w.icon} ${w.temp}°F • ${w.rain}% rain</span>
                   ${bookedWithSelectedInHour.length > 0
                     ? `<span class="text-[11px] font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">● Your Class w/ ${escapeHtml(instructor.name)}</span>`
@@ -4671,12 +4893,12 @@
                       <div class="flex flex-wrap items-center gap-2">
                         ${weeklyProjection.validSlots.map(s => `
                           <span class="px-3 py-1.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold">
-                            ✓ ${s.dayName} ${s.shortDateLabel} @ ${formatMinutesTo12Hour(s.startMins)} (${s.durationMins}m • ${s.weather.icon} ${s.weather.rain}%)
+                            ✓ ${s.dayName} ${s.shortDateLabel} @ ${formatTimeForViewer(s.dateStr, s.startMins, getInstructorIana(instructor))} (${s.durationMins}m • ${s.weather.icon} ${s.weather.rain}%)
                           </span>
                         `).join('')}
                         ${weeklyProjection.conflictSlots.map(c => `
                           <span class="px-3 py-1.5 rounded-xl bg-red-100 border border-red-300 text-red-800 text-xs font-bold">
-                            ✕ Conflict: ${c.dayName} ${c.shortDateLabel} @ ${formatMinutesTo12Hour(c.startMins)} (${escapeHtml(c.reason)})
+                            ✕ Conflict: ${c.dayName} ${c.shortDateLabel} @ ${formatTimeForViewer(c.dateStr, c.startMins, getInstructorIana(instructor))} (${escapeHtml(c.reason)})
                           </span>
                         `).join('')}
                       </div>
@@ -5120,14 +5342,15 @@
 
         const subEl = document.getElementById('durationPickerSubtitle');
         if (subEl) {
-          subEl.textContent = `${formatDisplayDateShort(appState.selectedDateStr)} at ${formatMinutesTo12Hour(slotMins)} with ${instructor.name}`;
+          subEl.textContent = `${formatDisplayDateShort(appState.selectedDateStr)} at ${formatTimeForViewer(appState.selectedDateStr, slotMins, getInstructorIana(instructor))} with ${instructor.name}`;
         }
 
         const optionsContainer = document.getElementById('durationPickerOptions');
         if (optionsContainer) {
           optionsContainer.innerHTML = breakdown.map(item => {
             const conflictCheck = checkSlotConflict(instructor, appState.selectedDateStr, slotMins, item.durationMins);
-            const endTimeLabel = formatMinutesTo12Hour(slotMins + item.durationMins);
+            const endTimeLabel = formatTimeForViewer(appState.selectedDateStr, slotMins + item.durationMins, getInstructorIana(instructor));
+            const startTimeLabel = formatTimeForViewer(appState.selectedDateStr, slotMins, getInstructorIana(instructor));
             if (conflictCheck.conflict) {
               return `
                 <button
@@ -5137,7 +5360,7 @@
                 >
                   <div>
                     <p class="font-display font-extrabold text-sm text-slate-600">${item.durationMins}-Minute Class (${item.count} left)</p>
-                    <p class="text-[11px] text-slate-500">${formatMinutesTo12Hour(slotMins)} – ${endTimeLabel} • ${escapeHtml(conflictCheck.reason)}</p>
+                    <p class="text-[11px] text-slate-500">${startTimeLabel} – ${endTimeLabel} • ${escapeHtml(conflictCheck.reason)}</p>
                   </div>
                   <span class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-600 text-[10px] font-extrabold uppercase">Unavailable</span>
                 </button>
@@ -5151,7 +5374,7 @@
               >
                 <div>
                   <p class="font-display font-extrabold text-sm text-ocean-950">${item.durationMins}-Minute Class (${item.count} left)</p>
-                  <p class="text-[11px] text-ocean-600">${formatMinutesTo12Hour(slotMins)} – ${endTimeLabel}</p>
+                  <p class="text-[11px] text-ocean-600">${startTimeLabel} – ${endTimeLabel}</p>
                 </div>
                 <span class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 text-white text-xs font-extrabold shadow-sm">Select</span>
               </button>
@@ -5194,7 +5417,7 @@
         const singleDuration = breakdown[0]?.durationMins || LESSON_DURATION_MINS;
         const check = checkSlotConflict(instructor, appState.selectedDateStr, slotMins, singleDuration);
         if (check.conflict) {
-          showToast('Slot Conflict', `Cannot select ${formatMinutesTo12Hour(slotMins)}: ${check.reason}`, 'error');
+          showToast('Slot Conflict', `Cannot select ${formatTimeForViewer(appState.selectedDateStr, slotMins, getActiveInstructorIana())}: ${check.reason}`, 'error');
           return;
         }
         appState.selectedLessonDurationMins = singleDuration;
@@ -5237,14 +5460,14 @@
         if (!instructor) return;
 
         document.getElementById('bookNowModalSubtitle').textContent =
-          `Booking ${validSlots.length} × ${durationMins}-minute lesson(s) with ${instructor.name} (${instructor.timezone})`;
+          `Booking ${validSlots.length} × ${durationMins}-minute lesson(s) with ${instructor.name}. Times shown in your time zone: ${getViewerZoneLabel()} (instructor: ${instructor.timezone})`;
 
         document.getElementById('bookNowSlotsList').innerHTML = validSlots.map((slot, i) => {
           const slotDur = slot.durationMins || durationMins;
           return `
           <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-ocean-100">
             <span class="font-bold text-ocean-950">#${i + 1} • ${slot.dayName}, ${slot.shortDateLabel} (${slotDur}m)</span>
-            <span class="font-semibold text-emerald-700">${formatMinutesTo12Hour(slot.startMins)} – ${formatMinutesTo12Hour(slot.startMins + slotDur)}</span>
+            <span class="font-semibold text-emerald-700">${formatRangeForViewer(slot.dateStr, slot.startMins, slotDur, getInstructorIana(instructor))}</span>
           </div>
         `;
         }).join('');
@@ -5738,7 +5961,7 @@
         }
 
         const isPublicVisible = emp.publicVisible !== false;
-        const myBookings = appState.bookings.filter(b => b.employeeId === emp.id && b.status === 'confirmed');
+        const myBookings = appState.bookings.filter(b => b.employeeId === emp.id && b.status === 'confirmed' && !isLessonOver(b, emp));
         const payoutData = calculateEmployeeWeeklyPayout(emp);
         const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const myPaidNotices = appState.employeePaidNotices.filter(n => n.employeeId === emp.id);
@@ -5750,10 +5973,11 @@
                 <div class="rounded-2xl bg-emerald-600 text-white px-4 sm:px-6 py-3.5 shadow-lg border-2 border-emerald-400 flex items-start sm:items-center justify-between gap-3">
                   <div class="flex items-start sm:items-center gap-3 text-xs sm:text-sm font-bold">
                     <span class="px-2.5 py-0.5 rounded-lg bg-white text-emerald-800 text-[11px] font-extrabold uppercase flex-shrink-0">
-                      Weekly Payout Sent
+                      Payout Sent
                     </span>
                     <span>
-                      You have been paid <strong>$${escapeHtml(notice.amount)}</strong> for the week by Admin! Your weekly payout counter has been reset to $0.00.
+                      You have been paid <strong>$${escapeHtml(notice.amount)}</strong> by Admin${notice.lessonCount ? ' for ' + escapeHtml(notice.lessonCount) + ' completed lesson(s)' : ''}.
+                      ${notice.estimated !== null && notice.estimated !== undefined ? `Estimated: <strong>$${escapeHtml(notice.estimated)}</strong> • Difference: <strong>${escapeHtml(notice.difference)}</strong>. ` : ''}Your owed balance is back to $0.00.
                     </span>
                   </div>
                   <button
@@ -5796,7 +6020,7 @@
                     }
                   </div>
                   <h1 class="font-display text-2xl font-extrabold text-ocean-950 mt-1">${escapeHtml(emp.name)}</h1>
-                  <p class="text-xs text-ocean-600">ZIP: <strong>${escapeHtml(empZip)}</strong> • ${escapeHtml(emp.locationLabel)} • Timezone: <strong>${escapeHtml(emp.timezone)}</strong> • Weekly Payout Cutoff: <strong>Saturday at 10:00 PM</strong></p>
+                  <p class="text-xs text-ocean-600">ZIP: <strong>${escapeHtml(empZip)}</strong> • ${escapeHtml(emp.locationLabel)} • Timezone: <strong>${escapeHtml(emp.timezone)}</strong></p>
                 </div>
               </div>
 
@@ -5811,7 +6035,7 @@
 
             <div class="grid lg:grid-cols-3 gap-8">
               <div class="lg:col-span-2 space-y-6">
-                <!-- Weekly Payout Calculator -->
+                <!-- Earnings Ledger Calculator -->
                 <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-emerald-200 flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Earnings Ledger</span>
@@ -5870,24 +6094,25 @@
                 <!-- Scheduled Lessons (Synced with Client's Pool Address, Age & Skill Level) -->
                 <div class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100">
                   <h2 class="font-display text-xl font-extrabold text-ocean-950 mb-1">My Scheduled Lessons</h2>
-                  <p class="text-xs text-ocean-600 mb-5">Click any appointment to view client details, shared notes, or cancel an upcoming booking (past bookings cannot be cancelled).</p>
+                  <p class="text-xs text-ocean-600 mb-1">Click any appointment to view client details, shared notes, or cancel an upcoming booking. Lessons disappear here once they have finished.</p>
+                  <p class="text-[11px] text-ocean-500 mb-5">Times are shown in your detected time zone: <strong>${escapeHtml(getViewerZoneLabel())}</strong></p>
 
                   <div class="space-y-4">
                     ${myBookings.length === 0 ? '<p class="text-sm text-ocean-500 py-6 text-center">No active bookings scheduled.</p>' : myBookings.map(bk => {
                       const client = appState.clients.find(c => c.id === bk.clientId) || appState.clients[0];
                       const isExpanded = appState.expandedEmployeeApptId === bk.id;
                       const weather = getHourlyWeather(bk.date, Math.floor(bk.startMins / 60), emp.zip);
-                      const isPastBooking = isSlotInPast(bk.date, bk.startMins);
+                      const isPastBooking = isSlotInPast(bk.date, bk.startMins, getInstructorIana(emp));
                       const clientSkillDisplay = client
                         ? formatClientSkillLabel(client.skillLevel || client.level, client.competitive)
                         : 'Beginner';
 
                       return `
-                        <div class="rounded-2xl border-2 transition-all ${isExpanded ? 'border-cyan-500 bg-cyan-50/30 shadow-md' : 'border-ocean-100 bg-white hover:border-cyan-300'}">
+                        <div data-appt-end-epoch="${lessonEndEpoch(bk, emp)}" class="rounded-2xl border-2 transition-all ${isExpanded ? 'border-cyan-500 bg-cyan-50/30 shadow-md' : 'border-ocean-100 bg-white hover:border-cyan-300'}">
                           <button type="button" data-expand-appt="${bk.id}" class="w-full text-left p-4 flex flex-wrap items-center justify-between gap-3">
                             <div>
                               <div class="flex flex-wrap items-center gap-2">
-                                <span class="text-xs font-bold text-cyan-700">${escapeHtml(bk.date)} • ${formatMinutesTo12Hour(bk.startMins)} – ${formatMinutesTo12Hour(bk.startMins + bk.durationMins)} (${bk.durationMins}m)</span>
+                                <span class="text-xs font-bold text-cyan-700">${escapeHtml(formatDateForViewer(bk.date, bk.startMins, getInstructorIana(emp)))} • ${formatRangeForViewer(bk.date, bk.startMins, bk.durationMins, getInstructorIana(emp))} (${bk.durationMins}m)</span>
                                 ${isPastBooking ? `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[10px] font-extrabold uppercase">Past Lesson</span>` : ''}
                               </div>
                               <h3 class="font-display font-bold text-lg text-ocean-950">${escapeHtml(client ? client.name : bk.clientName)}</h3>
@@ -5943,7 +6168,7 @@
                                   : `<button type="button" data-emp-cancel-bk="${bk.id}" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-md transition">Cancel Booking</button>`
                                 }
                                 <span class="text-[11px] text-ocean-500">
-                                  ${isPastBooking ? 'Past bookings are locked and cannot be cancelled.' : 'Sends top red alert to Client Portal & updates weekly payout.'}
+                                  ${isPastBooking ? 'Past bookings are locked and cannot be cancelled.' : 'Sends top red alert to Client Portal & removes it from the amount owed.'}
                                 </span>
                               </div>
                             </div>
@@ -6398,7 +6623,7 @@
       async function employeeCancelBooking(bkId) {
         const bk = appState.bookings.find(b => b.id === bkId);
         if (!bk) return;
-        if (isSlotInPast(bk.date, bk.startMins)) {
+        if (isSlotInPast(bk.date, bk.startMins, getInstructorIana(appState.employees.find(e => e.id === bk.employeeId)))) {
           showToast('Cannot Cancel Past Booking', 'Employees are not allowed to cancel lessons from the past.', 'error');
           return;
         }
@@ -6427,7 +6652,7 @@
           targetUserId: bk.clientId,
           noticeType: 'cancellation',
           message: noticeMessage,
-          payload: { coachName, date: bk.date, time: formattedTime }
+          payload: { coachName, date: bk.date, time: formattedTime, refunded: true }
         });
 
         appState.cancellationNotices.unshift({
@@ -6435,7 +6660,8 @@
           clientId: bk.clientId,
           coachName: coachName,
           date: bk.date,
-          time: formattedTime
+          time: formattedTime,
+          creditReturned: true
         });
 
         await recordCancellationLog({
@@ -6669,30 +6895,73 @@
         );
       }
 
-      async function adminAssignBonusClass(clientId) {
+      async function adminAwardBonusClasses(clientId, durationMins, count) {
         const client = appState.clients.find(c => c.id === clientId);
         if (!client) return;
-        await adjustClientLessonsByDuration(clientId, 30, 1);
 
-        const message = `Congrats ${client.name}, you got a bonus class! (+1 × 30min lesson added to your Lessons Left balance)`;
-        const savedNotice = await createSupabasePortalNotice({
-          targetUserId: clientId,
-          noticeType: 'bonus_class',
-          message,
-          payload: { delta: 1, durationMins: 30 }
-        });
+        const allowed = [30, 60, 90, 120, 150, 180, 210, 240];
+        const dur = Number(durationMins);
+        const qty = Math.floor(Number(count) || 1);
+        if (!allowed.includes(dur)) {
+          showToast('Pick A Lesson Length', 'Choose 30, 60, 90, 120, 150, 180, 210 or 240 minutes.', 'error');
+          return;
+        }
+        if (qty < 1 || qty > 10) {
+          showToast('Check The Number', 'Award between 1 and 10 classes at a time.', 'error');
+          return;
+        }
+
+        const classWord = qty === 1 ? 'bonus class' : 'bonus classes';
+        const message = `Congrats ${client.name}, you got ${qty} ${classWord}! (+${qty} × ${dur}min added to your Lessons Left balance)`;
+        let noticeId = null;
+        let savedByDatabase = false;
+
+        if (supabaseClient && isUuid(clientId)) {
+          try {
+            const { data, error } = await supabaseClient.rpc('admin_award_bonus_classes', {
+              p_client_id: clientId,
+              p_duration_mins: dur,
+              p_count: qty,
+              p_message: message
+            });
+            if (!error && data) {
+              savedByDatabase = true;
+              noticeId = data.notice_id || null;
+              const map = ensureClientBreakdownMap(clientId);
+              map[dur] = (Number(map[dur]) || 0) + qty;
+            } else if (error && !/Could not find the function|PGRST202/i.test(String(error.message || '') + String(error.code || ''))) {
+              showToast('Bonus Not Awarded', error.message || 'The database rejected this award.', 'error');
+              return;
+            }
+          } catch (err) {
+            console.warn('admin_award_bonus_classes warning:', err);
+          }
+        }
+
+        if (!savedByDatabase) {
+          await adjustClientLessonsByDuration(clientId, dur, qty);
+          const savedNotice = await createSupabasePortalNotice({
+            targetUserId: clientId,
+            noticeType: 'bonus_class',
+            message,
+            payload: { delta: qty, count: qty, durationMins: dur }
+          });
+          noticeId = savedNotice?.id || null;
+        }
 
         appState.bonusClassNotices.unshift({
-          id: savedNotice?.id || ('bonus_' + Date.now() + '_' + clientId),
-          clientId: clientId,
-          message
+          id: noticeId || ('bonus_' + Date.now() + '_' + clientId),
+          clientId,
+          message,
+          durationMins: dur,
+          count: qty
         });
 
         updateHeaderUI();
         renderApp();
         showToast(
-          'Bonus Class Granted!',
-          `Added +1 × 30min bonus lesson to ${client.name} (Lessons Left: ${getClientLessonsLeft(clientId)}) and sent a dismissible alert to their Client Portal.`,
+          'Bonus Class Awarded',
+          `Added ${qty} × ${dur}min to ${client.name} (Lessons Left: ${getClientLessonsLeft(clientId)}). They were notified in their Client Portal.`,
           'success'
         );
       }
@@ -6715,21 +6984,82 @@
         showToast('Pay Rate Updated', `${emp.name}'s hourly rate is now $${emp.hourlyRate.toFixed(2)}/hr in Supabase.`, 'success');
       }
 
-      let payoutModalState = { empId: null, preview: null, busy: false };
+      let payoutModalState = { empId: null, preview: null, busy: false, mode: 'estimated' };
 
       function payoutCentsToStr(c) {
         return (Number(c || 0) / 100).toFixed(2);
       }
 
-      function payoutLocalInputValue(d) {
-        const p = n => String(n).padStart(2, '0');
-        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+      // "$12.50", "12.5", "1,200" -> cents. Returns null for anything that is not a plain amount of $0.00 or more.
+      function parsePayoutAmountToCents(text) {
+        const clean = String(text == null ? '' : text).replace(/[$,\s]/g, '');
+        if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
+        const cents = Math.round(parseFloat(clean) * 100);
+        return Number.isFinite(cents) ? cents : null;
       }
 
-      function getPayoutThroughDate() {
-        const el = document.getElementById('payoutThroughInput');
-        const d = el && el.value ? new Date(el.value) : new Date();
-        return isNaN(d.getTime()) || d > new Date() ? new Date() : d;
+      function formatSignedCents(cents) {
+        const c = Math.round(Number(cents) || 0);
+        if (c === 0) return '$0.00';
+        return `${c > 0 ? '+' : '-'}$${payoutCentsToStr(Math.abs(c))}`;
+      }
+
+      function getPayoutMode() {
+        const el = document.querySelector('input[name="payoutMode"]:checked');
+        return el && el.value === 'custom' ? 'custom' : 'estimated';
+      }
+
+      // Reads the payment form: what the admin is about to pay, how it compares to the estimate, and whether it can be submitted.
+      function readPayoutForm() {
+        const pv = payoutModalState.preview;
+        const estimate = Number(pv?.included_cents) || 0;
+        const hasOwed = Number(pv?.included_count) > 0;
+        const mode = getPayoutMode();
+        const customEl = document.getElementById('payoutCustomAmountInput');
+        const reasonEl = document.getElementById('payoutReasonInput');
+        const custom = mode === 'custom' ? parsePayoutAmountToCents(customEl ? customEl.value : '') : null;
+        const amount = mode === 'custom' ? custom : estimate;
+        const differs = amount !== null && amount !== estimate;
+        const reason = reasonEl ? reasonEl.value.trim() : '';
+        const valid = hasOwed && amount !== null && (!differs || reason.length > 0);
+        return { mode, estimate, amount, differs, reason, valid, hasOwed };
+      }
+
+      function updatePayoutFormUI() {
+        const f = readPayoutForm();
+        const customWrap = document.getElementById('payoutCustomWrap');
+        const reasonWrap = document.getElementById('payoutReasonWrap');
+        const diffNote = document.getElementById('payoutDiffNote');
+        const confirmBtn = document.getElementById('payoutConfirmBtn');
+        if (!confirmBtn) return;
+
+        if (customWrap) customWrap.classList.toggle('hidden', f.mode !== 'custom');
+        if (reasonWrap) reasonWrap.classList.toggle('hidden', !f.differs);
+
+        if (diffNote) {
+          if (f.mode === 'custom' && f.amount === null) {
+            diffNote.className = 'text-[11px] text-red-600 font-semibold';
+            diffNote.textContent = 'Enter an amount of $0.00 or more (numbers only).';
+          } else if (f.differs && f.amount < f.estimate) {
+            diffNote.className = 'text-[11px] text-amber-700 font-semibold';
+            diffNote.textContent = `$${payoutCentsToStr(f.estimate - f.amount)} below the estimate is forgiven. The balance still returns to $0.00 and the instructor owes nothing.`;
+          } else if (f.differs) {
+            diffNote.className = 'text-[11px] text-emerald-700 font-semibold';
+            diffNote.textContent = `$${payoutCentsToStr(f.amount - f.estimate)} above the estimate is recorded as a bonus. It does not create a credit.`;
+          } else {
+            diffNote.className = 'text-[11px] text-ocean-500';
+            diffNote.textContent = f.mode === 'custom' ? 'This matches the estimate.' : '';
+          }
+        }
+
+        confirmBtn.disabled = !f.valid || payoutModalState.busy;
+        if (payoutModalState.busy) {
+          confirmBtn.textContent = 'Recording...';
+        } else if (f.amount === null) {
+          confirmBtn.textContent = 'Enter an amount';
+        } else {
+          confirmBtn.textContent = `${f.mode === 'custom' ? 'Pay Custom' : 'Pay Estimated'} $${payoutCentsToStr(f.amount)}`;
+        }
       }
 
       function renderPayoutModal() {
@@ -6738,59 +7068,70 @@
         if (!emp || !pv) return;
 
         const hrs = m => (Number(m || 0) / 60).toFixed(2);
+        const adminTz = getViewerTimeZone();
+        const instTz = getInstructorIana(emp);
+        const nowMs = Date.now();
+        const zonesDiffer = instTz !== adminTz && tzOffsetMs(nowMs, instTz) !== tzOffsetMs(nowMs, adminTz);
         const summary = document.getElementById('payoutSummary');
         summary.innerHTML = `
           <div class="flex items-start justify-between gap-3">
             <div>
-              <span class="text-[10px] font-bold uppercase text-emerald-700 block">Owed now to ${escapeHtml(emp.name)}</span>
+              <span class="text-[10px] font-bold uppercase text-emerald-700 block">Estimated payout for ${escapeHtml(emp.name)}</span>
               <span class="text-xs text-ocean-600">${pv.included_count} finished lesson(s) · ${hrs(pv.included_minutes)} hrs @ $${payoutCentsToStr(pv.hourly_rate_cents)}/hr</span>
             </div>
             <span class="font-display text-2xl font-extrabold text-emerald-900">$${payoutCentsToStr(pv.included_cents)}</span>
           </div>
-          ${Number(pv.later_count) > 0 ? `<p class="text-[11px] text-amber-700 mt-2">Also finished after your "pay through" time (stays owed): ${pv.later_count} lesson(s) · $${payoutCentsToStr(pv.later_cents)}</p>` : ''}
           <p class="text-[11px] text-ocean-500 mt-2">Upcoming, not earned yet: ${pv.upcoming_count} lesson(s) · about $${payoutCentsToStr(pv.upcoming_cents)}</p>
+          ${zonesDiffer ? `<p class="text-[11px] text-cyan-800 mt-1">Instructor's TZ: ${escapeHtml(zoneAbbr(instTz, nowMs))} (${escapeHtml(instTz)}) · Your TZ: ${escapeHtml(zoneAbbr(adminTz, nowMs))} (${escapeHtml(adminTz)}). A lesson counts as finished by the instructor's clock.</p>` : ''}
           ${pv.source === 'browser' ? '<p class="text-[10px] text-ocean-400 mt-1">Estimated in this browser. The database re-checks the exact amount when you confirm.</p>' : ''}
         `;
 
-        const confirmBtn = document.getElementById('payoutConfirmBtn');
         const hasOwed = Number(pv.included_count) > 0;
         document.getElementById('payoutFormSection').classList.toggle('hidden', !hasOwed);
-        confirmBtn.disabled = !hasOwed || payoutModalState.busy;
-        confirmBtn.textContent = payoutModalState.busy ? 'Recording...' : `Record $${payoutCentsToStr(pv.included_cents)} Payout`;
+        const noneNote = document.getElementById('payoutNothingNote');
+        if (noneNote) noneNote.classList.toggle('hidden', hasOwed);
 
         const history = (appState.payouts || []).filter(p => p.employee_id === emp.id).slice(0, 6);
         const list = document.getElementById('payoutHistoryList');
         list.innerHTML = history.length === 0
           ? '<p class="text-xs text-ocean-500">No payouts recorded yet.</p>'
-          : history.map(p => `
+          : history.map(p => {
+              const forgiven = Number(p.forgiven_cents) || 0;
+              const bonus = Number(p.bonus_cents) || 0;
+              const adj = forgiven > 0
+                ? ` · forgiven $${payoutCentsToStr(forgiven)} of $${payoutCentsToStr(p.estimated_cents)}`
+                : (bonus > 0 ? ` · bonus $${payoutCentsToStr(bonus)} over $${payoutCentsToStr(p.estimated_cents)}` : '');
+              return `
               <div class="flex items-center justify-between gap-2 bg-ocean-50 border border-ocean-100 rounded-xl px-3 py-2 text-xs">
                 <div class="min-w-0">
                   <span class="font-extrabold text-ocean-950">$${payoutCentsToStr(p.amount_cents)}</span>
-                  <span class="text-ocean-500"> · ${p.lesson_count} lesson(s) · ${new Date(p.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                  <span class="block text-[10px] text-ocean-400 truncate">${escapeHtml([p.method, p.reference].filter(Boolean).join(' · '))}${p.status === 'void' ? ' · VOID: ' + escapeHtml(p.void_reason || '') : ''}</span>
+                  <span class="text-ocean-500"> · ${p.lesson_count} lesson(s) · ${new Date(p.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${escapeHtml(adj)}</span>
+                  <span class="block text-[10px] text-ocean-400 truncate">${escapeHtml([p.method, p.reference].filter(Boolean).join(' · '))}${p.adjustment_reason ? ' · Reason: ' + escapeHtml(p.adjustment_reason) : ''}${p.status === 'void' ? ' · VOID: ' + escapeHtml(p.void_reason || '') : ''}</span>
                 </div>
                 ${p.status === 'void'
                   ? '<span class="px-2 py-0.5 rounded-lg bg-red-100 text-red-700 font-bold text-[10px]">VOID</span>'
                   : `<button type="button" data-void-payout="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-bold text-[10px]">Void</button>`}
               </div>
-            `).join('');
+            `;
+            }).join('');
 
         list.querySelectorAll('[data-void-payout]').forEach(btn => {
           btn.onclick = () => voidPayoutFromModal(btn.getAttribute('data-void-payout'));
         });
+
+        updatePayoutFormUI();
       }
 
       async function refreshPayoutPreview() {
         const emp = appState.employees.find(e => e.id === payoutModalState.empId);
         if (!emp) return;
-        const through = getPayoutThroughDate();
         let preview = null;
 
         if (supabaseClient && isUuid(emp.id)) {
           try {
             const { data, error } = await supabaseClient.rpc('payout_preview', {
               p_employee_id: emp.id,
-              p_through: through.toISOString()
+              p_admin_tz: getViewerTimeZone()
             });
             if (!error && data) preview = data;
             else if (error) console.warn('payout_preview warning:', error);
@@ -6800,16 +7141,13 @@
         }
 
         if (!preview) {
-          const local = calculateEmployeeWeeklyPayout(emp, through);
+          const local = calculateEmployeeWeeklyPayout(emp);
           preview = {
             source: 'browser',
             hourly_rate_cents: local.rateCents,
             included_count: local.lessonCount,
             included_minutes: local.minutes,
             included_cents: local.cents,
-            later_count: local.laterCount,
-            later_minutes: local.laterMinutes,
-            later_cents: local.laterCents,
             upcoming_count: local.upcomingCount,
             upcoming_minutes: local.upcomingMinutes,
             upcoming_cents: local.upcomingCents
@@ -6822,28 +7160,33 @@
 
       function closePayoutModal() {
         document.getElementById('payoutModal').classList.add('hidden');
-        payoutModalState = { empId: null, preview: null, busy: false };
+        payoutModalState = { empId: null, preview: null, busy: false, mode: 'estimated' };
       }
 
-      async function markEmployeePaidForWeek(empId) {
+      // Opens the payment window. Both the payroll card and the instructor profile card use it.
+      // startMode: 'estimated' (default) or 'custom' preselects the payment choice.
+      async function markEmployeePaidForWeek(empId, startMode = 'estimated') {
         const emp = appState.employees.find(e => e.id === empId);
         if (!emp) return;
 
-        payoutModalState = { empId, preview: null, busy: false };
+        payoutModalState = { empId, preview: null, busy: false, mode: startMode === 'custom' ? 'custom' : 'estimated' };
         document.getElementById('payoutModalTitle').textContent = `Payout: ${emp.name}`;
-        const throughEl = document.getElementById('payoutThroughInput');
-        const nowLocal = payoutLocalInputValue(new Date());
-        throughEl.value = nowLocal;
-        throughEl.max = nowLocal;
         document.getElementById('payoutReferenceInput').value = '';
         document.getElementById('payoutNoteInput').value = '';
         document.getElementById('payoutVoidReasonInput').value = '';
+        document.getElementById('payoutCustomAmountInput').value = '';
+        document.getElementById('payoutReasonInput').value = '';
+        document.getElementById('payoutModeEstimated').checked = payoutModalState.mode !== 'custom';
+        document.getElementById('payoutModeCustom').checked = payoutModalState.mode === 'custom';
         document.getElementById('payoutModal').classList.remove('hidden');
 
-        throughEl.onchange = () => refreshPayoutPreview();
         document.getElementById('closePayoutModalBtn').onclick = closePayoutModal;
         document.getElementById('cancelPayoutBtn').onclick = closePayoutModal;
         document.getElementById('payoutConfirmBtn').onclick = confirmPayoutFromModal;
+        document.getElementById('payoutModeEstimated').onchange = updatePayoutFormUI;
+        document.getElementById('payoutModeCustom').onchange = updatePayoutFormUI;
+        document.getElementById('payoutCustomAmountInput').oninput = updatePayoutFormUI;
+        document.getElementById('payoutReasonInput').oninput = updatePayoutFormUI;
 
         await refreshPayoutPreview();
       }
@@ -6857,7 +7200,16 @@
           return;
         }
 
-        const through = getPayoutThroughDate();
+        const form = readPayoutForm();
+        if (form.amount === null) {
+          showToast('Amount Needed', 'Enter a custom amount of $0.00 or more.', 'error');
+          return;
+        }
+        if (form.differs && !form.reason) {
+          showToast('Reason Required', 'Type a reason because this amount differs from the estimate.', 'error');
+          return;
+        }
+
         const method = document.getElementById('payoutMethodSelect').value;
         const reference = document.getElementById('payoutReferenceInput').value.trim();
         const note = document.getElementById('payoutNoteInput').value.trim();
@@ -6866,18 +7218,22 @@
         payoutModalState.busy = true;
         renderPayoutModal();
 
-        let paidCents = expectedCents;
+        let paidCents = form.amount;
+        let estimateCents = expectedCents;
         let paidLessons = Number(pv.included_count);
 
         if (supabaseClient && isUuid(emp.id)) {
           try {
             const { data, error } = await supabaseClient.rpc('admin_create_payout', {
               p_employee_id: emp.id,
-              p_through: through.toISOString(),
+              p_admin_tz: getViewerTimeZone(),
+              p_mode: form.mode,
+              p_amount_cents: form.mode === 'custom' ? form.amount : null,
+              p_reason: form.reason,
               p_method: method,
               p_reference: reference,
               p_note: note,
-              p_expected_amount_cents: expectedCents
+              p_expected_estimate_cents: expectedCents
             });
             if (error) {
               payoutModalState.busy = false;
@@ -6885,7 +7241,8 @@
               await refreshPayoutPreview();
               return;
             }
-            paidCents = Number(data?.amount_cents ?? expectedCents);
+            paidCents = Number(data?.amount_cents ?? form.amount);
+            estimateCents = Number(data?.estimated_cents ?? expectedCents);
             paidLessons = Number(data?.lesson_count ?? paidLessons);
           } catch (err) {
             payoutModalState.busy = false;
@@ -6901,7 +7258,7 @@
           const owed = appState.bookings.filter(b => {
             if (b.employeeId !== emp.id || b.status !== 'confirmed' || b.payoutId) return false;
             const end = getLessonEndDate(b);
-            return end && end <= through && end <= nowTs;
+            return end && end <= nowTs;
           });
           const localId = 'local_payout_' + Date.now();
           owed.forEach(b => { b.payoutId = localId; });
@@ -6909,7 +7266,13 @@
           appState.payouts.unshift({
             id: localId,
             employee_id: emp.id,
-            amount_cents: expectedCents,
+            amount_cents: paidCents,
+            estimated_cents: estimateCents,
+            forgiven_cents: Math.max(estimateCents - paidCents, 0),
+            bonus_cents: Math.max(paidCents - estimateCents, 0),
+            is_custom: form.mode === 'custom',
+            adjustment_reason: form.reason || null,
+            admin_timezone: getViewerTimeZone(),
             lesson_count: owed.length,
             total_minutes: owed.reduce((s, b) => s + (Number(b.durationMins) || LESSON_DURATION_MINS), 0),
             hourly_rate_cents: Number(pv.hourly_rate_cents),
@@ -6918,30 +7281,36 @@
             note,
             status: 'paid',
             paid_at: nowTs.toISOString(),
-            paid_through: through.toISOString()
+            paid_through: nowTs.toISOString()
           });
           paidLessons = owed.length;
         }
 
+        const diffCents = paidCents - estimateCents;
         const paidAmountStr = payoutCentsToStr(paidCents);
+        const estimateStr = payoutCentsToStr(estimateCents);
+        const diffStr = formatSignedCents(diffCents);
         const savedNotice = await createSupabasePortalNotice({
           targetUserId: emp.id,
           noticeType: 'employee_paid',
-          message: `You have been paid $${paidAmountStr} for ${paidLessons} completed lesson(s) by Admin!`,
-          payload: { amount: paidAmountStr }
+          message: `You have been paid $${paidAmountStr} for ${paidLessons} completed lesson(s) by Admin. Estimated: $${estimateStr}. Difference: ${diffStr}.`,
+          payload: { amount: paidAmountStr, estimated: estimateStr, difference: diffStr, lessonCount: paidLessons }
         });
 
         appState.employeePaidNotices.unshift({
           id: savedNotice?.id || ('paid_' + Date.now() + '_' + emp.id),
           employeeId: emp.id,
-          amount: paidAmountStr
+          amount: paidAmountStr,
+          estimated: estimateStr,
+          difference: diffStr,
+          lessonCount: paidLessons
         });
 
         closePayoutModal();
         renderApp();
         showToast(
           'Payout Recorded',
-          `Recorded $${paidAmountStr} for ${emp.name} (${paidLessons} lesson(s)). Only lessons that finished by your "pay through" time were marked paid.`,
+          `Recorded $${paidAmountStr} for ${emp.name} (${paidLessons} lesson(s)). Estimate was $${estimateStr} (${diffStr}). Their owed balance is now $0.00.`,
           'success'
         );
       }
@@ -7055,14 +7424,14 @@
           }
         }
 
-        await adjustClientLessonsByDuration(bk.clientId, bk.durationMins || 30, 1);
+        // Superuser deletions never refund: the class is simply removed (no credit returned to the balance).
 
-        const noticeMessage = `Coach: ${coachName} • Date: ${bk.date} • Time: ${formattedTime}`;
+        const noticeMessage = `Coach: ${coachName} • Date: ${bk.date} • Time: ${formattedTime} • No credit returned`;
         const savedNotice = await createSupabasePortalNotice({
           targetUserId: bk.clientId,
           noticeType: 'cancellation',
           message: noticeMessage,
-          payload: { coachName, date: bk.date, time: formattedTime }
+          payload: { coachName, date: bk.date, time: formattedTime, refunded: false }
         });
 
         appState.cancellationNotices.unshift({
@@ -7070,7 +7439,8 @@
           clientId: bk.clientId,
           coachName: coachName,
           date: bk.date,
-          time: formattedTime
+          time: formattedTime,
+          noRefund: true
         });
 
         await recordCancellationLog({
@@ -7098,7 +7468,7 @@
         renderApp();
         showToast(
           'Lesson Removed & Logged',
-          `Removed ${bk.clientName}'s lesson with ${coachName} on ${bk.date} at ${formattedTime}, refunded 1 × ${bk.durationMins || 30}min credit, and logged cancellation.`,
+          `Removed ${bk.clientName}'s lesson with ${coachName} on ${bk.date} at ${formattedTime}, returned no credit (superuser deletions are not refunded), and logged cancellation.`,
           'warning'
         );
       }
@@ -7161,8 +7531,7 @@
       }
 
       function selectAdminEmployee(empId) {
-        appState.selectedAdminEmployeeId = empId;
-        renderApp();
+        openAdminProfile('employee', empId);
       }
 
       async function approveProfileEdit(empId) {
@@ -7268,6 +7637,149 @@
         showToast('Note Deleted', 'Client note permanently removed from Supabase.', 'warning');
       }
 
+      // ---- Admin Portal: retractable sections + shared profile card ----------
+      function isAdminSectionOpen(id) {
+        return (appState.adminOpenSections || []).includes(id);
+      }
+
+      function setAdminSectionOpen(id, open) {
+        const current = new Set(appState.adminOpenSections || []);
+        if (open) current.add(id); else current.delete(id);
+        appState.adminOpenSections = Array.from(current);
+      }
+
+      function openAdminProfile(type, id) {
+        appState.adminSuperuserTarget = { type, id };
+        if (type === 'employee') {
+          appState.selectedAdminEmployeeId = id;
+        }
+        setAdminSectionOpen('superuser', true);
+        renderApp();
+        const el = document.querySelector('[data-admin-collapsible="superuser"]');
+        if (el && el.scrollIntoView) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      // Every large Admin Portal section starts retracted; the state survives re-renders.
+      function enhanceAdminSections(container) {
+        container.querySelectorAll('[data-admin-collapsible]').forEach(section => {
+          const id = section.getAttribute('data-admin-collapsible');
+          const header = section.firstElementChild;
+          if (!header) return;
+          const bodyNodes = Array.from(section.children).slice(1);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ml-auto px-3 py-1 rounded-full bg-ocean-50 border border-ocean-200 text-ocean-700 text-[11px] font-extrabold whitespace-nowrap hover:bg-ocean-100';
+          header.classList.add('cursor-pointer');
+          header.appendChild(btn);
+
+          const apply = (open) => {
+            bodyNodes.forEach(n => n.classList.toggle('hidden', !open));
+            btn.setAttribute('aria-expanded', String(open));
+            btn.textContent = open ? 'Retract ▴' : 'Expand ▾';
+          };
+
+          const toggle = () => {
+            const open = !isAdminSectionOpen(id);
+            setAdminSectionOpen(id, open);
+            apply(open);
+          };
+
+          btn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
+          header.addEventListener('click', (e) => {
+            if (e.target.closest('button, a, input, select, textarea, label')) return;
+            toggle();
+          });
+
+          apply(isAdminSectionOpen(id));
+        });
+      }
+
+      function renderAdminClientSuperuserPanel(cli) {
+        const lessonsBalance = getClientLessonsLeft(cli.id);
+        const breakdown = getClientDurationBreakdown(cli.id);
+        const skillLabel = formatClientSkillLabel(cli.skillLevel || cli.level, cli.competitive);
+        const upcoming = appState.bookings
+          .filter(b => {
+            if (b.clientId !== cli.id || b.status !== 'confirmed') return false;
+            return !isLessonOver(b, appState.employees.find(e => e.id === b.employeeId));
+          })
+          .sort((a, b) => (String(a.date) + String(a.startMins).padStart(5, '0')).localeCompare(String(b.date) + String(b.startMins).padStart(5, '0')));
+        const durations = [30, 60, 90, 120, 150, 180, 210, 240];
+
+        return `
+          <div data-admin-collapsible="superuser" class="bg-white rounded-3xl p-6 shadow-md border border-emerald-200 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Client Profile</span>
+                <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Superuser Edit: ${escapeHtml(cli.name)}</h2>
+                <p class="text-xs text-cyan-700 font-semibold">${escapeHtml(cli.email)}</p>
+              </div>
+              <button type="button" data-promote-client-id="${cli.id}" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap">
+                Promote to Employee
+              </button>
+            </div>
+
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs bg-ocean-50/60 border border-ocean-100 rounded-2xl p-4">
+              <div><span class="text-ocean-400 font-bold uppercase block">Pool Address</span><span class="font-semibold text-ocean-950">${escapeHtml(cli.address || '—')}</span></div>
+              <div><span class="text-ocean-400 font-bold uppercase block">Swimmer Age</span><span class="font-semibold text-ocean-950">${escapeHtml(cli.age || '—')}</span></div>
+              <div><span class="text-ocean-400 font-bold uppercase block">Skill Level</span><span class="font-semibold text-ocean-950">${escapeHtml(skillLabel)}</span></div>
+              <div><span class="text-ocean-400 font-bold uppercase block">ZIP</span><span class="font-semibold text-ocean-950">${escapeHtml(cli.zip || '—')}</span></div>
+            </div>
+
+            <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="font-bold text-xs uppercase text-emerald-900">Award Bonus Classes</h4>
+                <span class="px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-extrabold">Lessons Left: ${lessonsBalance}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${breakdown.length === 0
+                  ? '<span class="text-[11px] text-ocean-500">No lesson credits on this account yet.</span>'
+                  : breakdown.map(b => `<span class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-emerald-900">${b.count} × ${b.durationMins}min</span>`).join('')}
+              </div>
+              <div class="flex flex-wrap items-end gap-2">
+                <div>
+                  <label for="adminBonusDurationSelect" class="block text-[10px] font-bold uppercase text-ocean-700 mb-1">Lesson length</label>
+                  <select id="adminBonusDurationSelect" class="px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-950">
+                    ${durations.map(d => `<option value="${d}" ${d === 30 ? 'selected' : ''}>${d} minutes</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label for="adminBonusCountSelect" class="block text-[10px] font-bold uppercase text-ocean-700 mb-1">How many</label>
+                  <select id="adminBonusCountSelect" class="px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-950">
+                    ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option value="${n}">${n}</option>`).join('')}
+                  </select>
+                </div>
+                <button type="button" data-admin-award-bonus="${cli.id}" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-xs font-extrabold shadow-md transition">
+                  Award &amp; Notify Client
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-1">
+              <h4 class="font-bold text-xs uppercase text-ocean-700 mb-1">Scheduled Classes (${upcoming.length})</h4>
+              <p class="text-[11px] text-ocean-500 mb-2">Deleting a class removes it from the client's schedule and notifies them. No credit is returned to their balance. Times shown in ${escapeHtml(getViewerZoneLabel())}.</p>
+              ${upcoming.length === 0
+                ? `<p class="text-xs text-ocean-400">No upcoming lessons scheduled for ${escapeHtml(cli.name)}.</p>`
+                : `<div class="space-y-1.5 max-h-60 overflow-y-auto">
+                    ${upcoming.map(bk => {
+                      const coachObj = appState.employees.find(e => e.id === bk.employeeId);
+                      const tz = getInstructorIana(coachObj);
+                      return `
+                        <div class="flex items-center justify-between gap-2 bg-ocean-50 px-3 py-2 rounded-xl border border-ocean-100 text-xs">
+                          <span><strong>${escapeHtml(formatDateForViewer(bk.date, bk.startMins, tz))}</strong> • ${formatRangeForViewer(bk.date, bk.startMins, bk.durationMins, tz)} (${bk.durationMins}m) w/ ${escapeHtml(coachObj?.name || 'Instructor')}${formatInstructorAndAdminTimes(bk.date, bk.startMins, tz)}</span>
+                          <button type="button" data-admin-del-bk="${bk.id}" class="text-red-600 font-bold hover:underline whitespace-nowrap">Delete Class (no refund)</button>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>`}
+            </div>
+          </div>
+        `;
+      }
+
       function renderAdminPortal() {
         pruneExpiredCancellationLogs();
 
@@ -7275,6 +7787,9 @@
         const selectedEmp = activeEmployees.find(e => e.id === appState.selectedAdminEmployeeId) || activeEmployees[0] || appState.employees[0];
         const pendingApprovals = activeEmployees.filter(e => e.pendingBio || e.pendingAvatar);
         const pendingHoursApprovals = activeEmployees.filter(e => e.pendingDaySchedules);
+        const adminTargetClient = (appState.adminSuperuserTarget && appState.adminSuperuserTarget.type === 'client')
+          ? (appState.clients.find(c => c.id === appState.adminSuperuserTarget.id) || null)
+          : null;
 
         const query = (appState.adminDirectorySearch || '').trim().toLowerCase();
         const filteredClients = appState.clients.filter(cli => {
@@ -7294,8 +7809,8 @@
             <div class="bg-gradient-to-r from-ocean-950 via-ocean-900 to-cyan-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-wrap items-center justify-between gap-4">
               <div>
                 <span class="px-3 py-1 rounded-full bg-amber-400 text-ocean-950 text-xs font-extrabold uppercase">Owner / Superuser Portal</span>
-                <h1 class="font-display text-2xl sm:text-3xl font-extrabold mt-2">Team Operations, Weekly Payroll &amp; Superuser Overrides</h1>
-                <p class="text-xs sm:text-sm text-cyan-200 mt-1">Weekly Payout Cutoff: <strong>Saturday at 10:00 PM</strong> • Control public visibility for each instructor card before clients can book them.</p>
+                <h1 class="font-display text-2xl sm:text-3xl font-extrabold mt-2">Team Operations, Payroll &amp; Superuser Overrides</h1>
+                <p class="text-xs sm:text-sm text-cyan-200 mt-1">Pay estimated or custom amounts whenever you choose • Control public visibility for each instructor card before clients can book them.</p>
               </div>
               <div class="flex flex-wrap gap-2 text-[11px] font-bold">
                 <span class="px-3 py-1.5 rounded-xl ${supabaseClient ? 'bg-emerald-500/25 border border-emerald-400/50 text-emerald-200' : 'bg-white/10 text-cyan-200'}">
@@ -7313,11 +7828,11 @@
               </div>
             </div>
 
-            <!-- 1. TOP SECTION: INSTRUCTORS, PAY RATES, PUBLIC VIEW VISIBILITY & WEEKLY PAYOUTS (THROUGH SATURDAY 10:00 PM) -->
-            <div class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-5">
+            <!-- 1. TOP SECTION: INSTRUCTORS, PAY RATES, PUBLIC VIEW VISIBILITY & PAYOUTS -->
+            <div data-admin-collapsible="payroll" class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-5">
               <div>
-                <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Weekly Payroll &amp; Public Visibility</span>
-                <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Instructors, Pay Rates &amp; Weekly Payouts (Through Saturday 10:00 PM)</h2>
+                <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Payroll &amp; Public Visibility</span>
+                <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Instructors, Pay Rates &amp; Payouts</h2>
                 <p class="text-xs text-ocean-600 mt-0.5">Toggle <strong>Activate for Public View</strong> / <strong>Deactivate for Public View</strong> on any instructor card to show or hide their profile and schedule from clients.</p>
               </div>
 
@@ -7448,7 +7963,7 @@
             </div>
 
             <!-- 2. SECOND SECTION: ACCOUNT SEARCH DIRECTORY -->
-            <div class="bg-white rounded-3xl p-6 shadow-md border border-cyan-200 space-y-5">
+            <div data-admin-collapsible="directory" class="bg-white rounded-3xl p-6 shadow-md border border-cyan-200 space-y-5">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span class="px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-[11px] font-extrabold uppercase">Role Management &amp; Directory</span>
@@ -7481,14 +7996,16 @@
                     : `
                       <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                         ${filteredClients.map(cli => `
-                          <div class="bg-white rounded-2xl p-3.5 border border-ocean-100 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                          <div data-open-profile-type="client" data-open-profile-id="${cli.id}" class="cursor-pointer hover:border-cyan-400 hover:bg-cyan-50/40 transition bg-white rounded-2xl p-3.5 border border-ocean-100 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                             <div class="min-w-0">
                               <p class="font-display font-bold text-sm text-ocean-950 truncate">${escapeHtml(cli.name)}</p>
                               <p class="text-xs text-cyan-700 font-semibold truncate">${escapeHtml(cli.email)}</p>
+                              <p class="text-[10px] text-ocean-400">Click to open full profile</p>
                             </div>
                             <button
                               type="button"
                               data-promote-client-id="${cli.id}"
+                              data-stop-prop
                               class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap"
                             >
                               Promote to Employee
@@ -7513,7 +8030,7 @@
                         ${filteredEmployeesForDir.map(emp => {
                           const isPublicVisible = emp.publicVisible !== false;
                           return `
-                          <div class="bg-white rounded-2xl p-3.5 border border-amber-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                          <div data-open-profile-type="employee" data-open-profile-id="${emp.id}" class="cursor-pointer hover:border-amber-400 hover:bg-amber-50/40 transition bg-white rounded-2xl p-3.5 border border-amber-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                             <div class="flex items-center gap-2.5 min-w-0">
                               <img src="${escapeHtml(emp.avatar)}" alt="${escapeHtml(emp.name)}" class="w-9 h-9 rounded-full object-cover object-top border border-ocean-200 flex-shrink-0" />
                               <div class="min-w-0">
@@ -7524,11 +8041,13 @@
                                   </span>
                                 </div>
                                 <p class="text-xs text-ocean-600 font-semibold truncate">${escapeHtml(emp.email)}</p>
+                                <p class="text-[10px] text-ocean-400">Click to open Superuser Edit &amp; schedules</p>
                               </div>
                             </div>
                             <button
                               type="button"
                               data-demote-emp-id="${emp.id}"
+                              data-stop-prop
                               class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap"
                             >
                               Demote to Client
@@ -7543,82 +8062,12 @@
               </div>
             </div>
 
-            <!-- 3. THIRD SECTION: ASSIGN BONUS CLASSES & MANAGE CLIENT SCHEDULES -->
-            <div class="bg-white rounded-3xl p-6 shadow-md border border-emerald-200 space-y-5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Client Credits &amp; Schedule Control</span>
-                  <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Assign Bonus Classes &amp; Manage Client Schedules</h2>
-                  <p class="text-xs text-ocean-600 mt-0.5">Grant +1 bonus class to any client (sends an "X"-able celebration alert to their Client Portal) or remove any scheduled class (logs to Cancellations below).</p>
-                </div>
-              </div>
+            <!-- 3. (removed) bonus classes and client schedules now live in Superuser Edit -->
 
-              ${appState.clients.length === 0
-                ? `<p class="text-xs text-ocean-500 bg-ocean-50 p-4 rounded-2xl border border-ocean-100">No client accounts currently listed.</p>`
-                : `
-                  <div class="grid md:grid-cols-2 gap-5">
-                    ${appState.clients.map(cli => {
-                      const lessonsBalance = getClientLessonsLeft(cli.id);
-                      const clientActiveBookings = appState.bookings.filter(
-                        b => b.clientId === cli.id && b.status === 'confirmed'
-                      );
-
-                      return `
-                        <div class="rounded-2xl bg-ocean-50/70 border border-ocean-200 p-4 sm:p-5 flex flex-col justify-between gap-4">
-                          <div>
-                            <div class="flex flex-wrap items-start justify-between gap-2">
-                              <div>
-                                <h3 class="font-display font-extrabold text-base text-ocean-950">${escapeHtml(cli.name)}</h3>
-                                <p class="text-xs text-ocean-600">${escapeHtml(cli.email)} • ${escapeHtml(cli.level)}</p>
-                              </div>
-                              <span class="px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-extrabold">
-                                Lessons Left: ${lessonsBalance}
-                              </span>
-                            </div>
-
-                            <div class="mt-3">
-                              <button
-                                type="button"
-                                data-admin-bonus-client="${cli.id}"
-                                class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-xs font-extrabold shadow-md transition"
-                              >
-                                + Add Bonus Class (+1 Lesson &amp; Notify Client)
-                              </button>
-                            </div>
-                          </div>
-
-                          <div class="pt-3 border-t border-ocean-200/80">
-                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-ocean-700 mb-2">
-                              Scheduled Classes (${clientActiveBookings.length})
-                            </p>
-                            ${clientActiveBookings.length === 0
-                              ? `<p class="text-xs text-ocean-400">No active lessons scheduled for ${escapeHtml(cli.name)}.</p>`
-                              : `
-                                <div class="space-y-1.5 max-h-40 overflow-y-auto">
-                                  ${clientActiveBookings.map(bk => {
-                                    const coach = appState.employees.find(e => e.id === bk.employeeId)?.name || 'Instructor';
-                                    return `
-                                      <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-ocean-100 text-xs">
-                                        <span><strong>${escapeHtml(bk.date)}</strong> • ${formatMinutesTo12Hour(bk.startMins)} (${bk.durationMins}m) w/ ${escapeHtml(coach)}</span>
-                                        <button type="button" data-admin-del-bk="${bk.id}" class="text-red-600 font-bold hover:underline">Delete Class</button>
-                                      </div>
-                                    `;
-                                  }).join('')}
-                                </div>
-                              `
-                            }
-                          </div>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
-                `
-              }
-            </div>
-
-            <!-- 4. FOURTH SECTION: SUPERUSER EDIT -->
-            ${selectedEmp ? `
-              <div class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-5">
+            <!-- 4. FOURTH SECTION: SUPERUSER EDIT (client profile card or instructor override) -->
+            ${adminTargetClient ? renderAdminClientSuperuserPanel(adminTargetClient) : ''}
+            ${(!adminTargetClient && selectedEmp) ? `
+              <div data-admin-collapsible="superuser" class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div class="flex items-center gap-2">
@@ -7648,6 +8097,18 @@
                     <button type="button" data-admin-wh-modal="${selectedEmp.id}" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-100 text-cyan-900 hover:bg-cyan-200">
                       Working Hours
                     </button>
+                    ${(() => {
+                      const pi = calculateEmployeeWeeklyPayout(selectedEmp);
+                      const none = pi.lessonCount === 0;
+                      return `
+                        <button type="button" data-pay-estimated-emp="${selectedEmp.id}" ${none ? 'disabled title="No finished, unpaid lessons yet"' : ''} class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition">
+                          ${none ? 'Nothing To Pay Yet' : 'Pay Estimated $' + pi.formattedPayout}
+                        </button>
+                        <button type="button" data-pay-custom-emp="${selectedEmp.id}" ${none ? 'disabled title="No finished, unpaid lessons yet"' : ''} class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-emerald-900 bg-emerald-100 border border-emerald-300 hover:bg-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed transition">
+                          Pay Custom Amount
+                        </button>
+                      `;
+                    })()}
                     <button type="button" data-demote-emp-id="${selectedEmp.id}" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white">
                       Demote to Client
                     </button>
@@ -7679,10 +8140,10 @@
                 <div class="pt-4 border-t border-ocean-100">
                   <h4 class="font-bold text-xs uppercase text-ocean-700 mb-2">Active Schedules for ${escapeHtml(selectedEmp.name)}</h4>
                   <div class="space-y-2 max-h-48 overflow-y-auto">
-                    ${appState.bookings.filter(b => b.employeeId === selectedEmp.id && b.status === 'confirmed').map(bk => `
+                    ${appState.bookings.filter(b => b.employeeId === selectedEmp.id && b.status === 'confirmed' && !isLessonOver(b, selectedEmp)).map(bk => `
                       <div class="flex items-center justify-between bg-ocean-50 px-3 py-2 rounded-xl text-xs">
-                        <span><strong>${escapeHtml(bk.date)}</strong> • ${formatMinutesTo12Hour(bk.startMins)} (${bk.durationMins}m • ${escapeHtml(bk.clientName)})</span>
-                        <button type="button" data-admin-del-bk="${bk.id}" class="text-red-600 font-bold hover:underline">Remove</button>
+                        <span><strong>${escapeHtml(formatDateForViewer(bk.date, bk.startMins, getInstructorIana(selectedEmp)))}</strong> • ${formatTimeForViewer(bk.date, bk.startMins, getInstructorIana(selectedEmp))} (${bk.durationMins}m • ${escapeHtml(bk.clientName)})${formatInstructorAndAdminTimes(bk.date, bk.startMins, getInstructorIana(selectedEmp))}</span>
+                        <button type="button" data-admin-del-bk="${bk.id}" class="text-red-600 font-bold hover:underline">Remove (no refund)</button>
                       </div>
                     `).join('')}
                   </div>
@@ -7712,7 +8173,7 @@
             ` : ''}
 
             <!-- 5. FIFTH SECTION: SUPERUSER CLIENT NOTES MANAGER -->
-            <div class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-4">
+            <div data-admin-collapsible="notes" class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-4">
               <div>
                 <span class="px-2.5 py-0.5 rounded-lg bg-ocean-100 text-ocean-800 text-[11px] font-extrabold uppercase">Progress Notes</span>
                 <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Superuser Client Notes Manager</h2>
@@ -7740,7 +8201,7 @@
             </div>
 
             <!-- 6. SIXTH SECTION: PENDING CLIENT PORTAL REVIEWS -->
-            <div class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-4">
+            <div data-admin-collapsible="reviews" class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span class="px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-[11px] font-extrabold uppercase">Client Reviews Moderation</span>
@@ -7794,7 +8255,7 @@
             </div>
 
             <!-- 7. LOWEST SECTION: LESSON CANCELLATION LOGS (AUTO-EXPIRES AFTER 3 DAYS) -->
-            <div class="bg-white rounded-3xl p-6 shadow-md border border-red-200 space-y-4">
+            <div data-admin-collapsible="cancellations" class="bg-white rounded-3xl p-6 shadow-md border border-red-200 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span class="px-2.5 py-0.5 rounded-lg bg-red-100 text-red-800 text-[11px] font-extrabold uppercase">Cancellation Log • 3-Day Auto-Retention</span>
@@ -7866,11 +8327,21 @@
           });
         });
 
-        container.querySelectorAll('[data-admin-bonus-client]').forEach(btn => {
+        container.querySelectorAll('[data-admin-award-bonus]').forEach(btn => {
           btn.addEventListener('click', () => {
-            adminAssignBonusClass(btn.getAttribute('data-admin-bonus-client'));
+            const dur = parseInt(container.querySelector('#adminBonusDurationSelect')?.value, 10);
+            const cnt = parseInt(container.querySelector('#adminBonusCountSelect')?.value, 10) || 1;
+            adminAwardBonusClasses(btn.getAttribute('data-admin-award-bonus'), dur, cnt);
           });
         });
+
+        container.querySelectorAll('[data-open-profile-id]').forEach(row => {
+          row.addEventListener('click', () => {
+            openAdminProfile(row.getAttribute('data-open-profile-type'), row.getAttribute('data-open-profile-id'));
+          });
+        });
+
+        enhanceAdminSections(container);
 
         container.querySelectorAll('[data-admin-del-bk]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -7915,6 +8386,18 @@
         container.querySelectorAll('[data-mark-paid-emp]').forEach(btn => {
           btn.addEventListener('click', () => {
             markEmployeePaidForWeek(btn.getAttribute('data-mark-paid-emp'));
+          });
+        });
+
+        container.querySelectorAll('[data-pay-estimated-emp]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            markEmployeePaidForWeek(btn.getAttribute('data-pay-estimated-emp'), 'estimated');
+          });
+        });
+
+        container.querySelectorAll('[data-pay-custom-emp]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            markEmployeePaidForWeek(btn.getAttribute('data-pay-custom-emp'), 'custom');
           });
         });
 
