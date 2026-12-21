@@ -3,13 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <base target="_top" />
+  <script>
+    /* Embed-safety shim (Claude Artifacts preview / Google Sites iframe). Additive only. */
+    (function () {
+      function storageWorks(name) {
+        try {
+          var s = window[name];
+          s.setItem('__sws_embed_probe__', '1');
+          s.removeItem('__sws_embed_probe__');
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+      function makeMemoryStorage() {
+        var mem = {};
+        return {
+          getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+          setItem: function (k, v) { mem[k] = String(v); },
+          removeItem: function (k) { delete mem[k]; },
+          clear: function () { mem = {}; },
+          key: function (i) { var ks = Object.keys(mem); return i < ks.length ? ks[i] : null; },
+          get length() { return Object.keys(mem).length; }
+        };
+      }
+      ['localStorage', 'sessionStorage'].forEach(function (name) {
+        if (storageWorks(name)) return;
+        var store = makeMemoryStorage();
+        try {
+          Object.defineProperty(window, name, { configurable: true, get: function () { return store; } });
+        } catch (e) { /* leave as-is */ }
+      });
+      ['pushState', 'replaceState'].forEach(function (method) {
+        var original = window.history && window.history[method];
+        if (typeof original !== 'function') return;
+        window.history[method] = function () {
+          try {
+            return original.apply(window.history, arguments);
+          } catch (e) {
+            console.warn('history.' + method + ' blocked in embedded frame:', e);
+          }
+        };
+      });
+    })();
+  </script>
   <title>Swim with Sairy — Private Swim Coaching &amp; Scheduling Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.86.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -341,6 +386,61 @@
       <button type="button" id="cancelDurationPickerBtn" class="w-full py-2.5 rounded-xl border border-ocean-200 text-ocean-700 font-bold text-xs hover:bg-ocean-50">
         Cancel
       </button>
+    </div>
+  </div>
+
+  <!-- PAYOUT LEDGER MODAL -->
+  <div id="payoutModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-ocean-950/70 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 border border-ocean-100 space-y-4 my-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Payout Ledger</span>
+          <h3 id="payoutModalTitle" class="font-display text-xl font-extrabold text-ocean-950 mt-1">Payout</h3>
+          <p class="text-xs text-ocean-600 mt-0.5">Only lessons that have finished are owed. Paying marks just those lessons as paid.</p>
+        </div>
+        <button type="button" id="closePayoutModalBtn" class="text-ocean-400 hover:text-ocean-700 p-1 rounded-lg hover:bg-ocean-50 font-bold text-sm">✕</button>
+      </div>
+
+      <div id="payoutSummary" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4"></div>
+
+      <div id="payoutFormSection" class="space-y-3">
+        <div>
+          <label for="payoutThroughInput" class="block text-[11px] font-bold uppercase text-ocean-600 mb-1">Pay lessons that finished through</label>
+          <input type="datetime-local" id="payoutThroughInput" class="w-full px-3 py-2 rounded-xl border border-ocean-200 text-sm focus:outline-none focus:border-cyan-500" />
+          <p class="text-[10px] text-ocean-400 mt-1">Defaults to now. Pick an earlier time to pay only part of what is owed; the rest stays owed.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="payoutMethodSelect" class="block text-[11px] font-bold uppercase text-ocean-600 mb-1">Method</label>
+            <select id="payoutMethodSelect" class="w-full px-3 py-2 rounded-xl border border-ocean-200 text-sm bg-white focus:outline-none focus:border-cyan-500">
+              <option value="Zelle">Zelle</option>
+              <option value="Venmo">Venmo</option>
+              <option value="Cash">Cash</option>
+              <option value="Check">Check</option>
+              <option value="Bank transfer">Bank transfer</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="payoutReferenceInput" class="block text-[11px] font-bold uppercase text-ocean-600 mb-1">Reference (optional)</label>
+            <input type="text" id="payoutReferenceInput" maxlength="80" placeholder="Confirmation / check #" class="w-full px-3 py-2 rounded-xl border border-ocean-200 text-sm focus:outline-none focus:border-cyan-500" />
+          </div>
+        </div>
+        <div>
+          <label for="payoutNoteInput" class="block text-[11px] font-bold uppercase text-ocean-600 mb-1">Note (optional)</label>
+          <input type="text" id="payoutNoteInput" maxlength="200" class="w-full px-3 py-2 rounded-xl border border-ocean-200 text-sm focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="cancelPayoutBtn" class="flex-1 py-2.5 rounded-xl border border-ocean-200 text-ocean-700 font-bold text-xs hover:bg-ocean-50">Cancel</button>
+          <button type="button" id="payoutConfirmBtn" class="flex-[2] py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold text-xs">Record Payout</button>
+        </div>
+      </div>
+
+      <div class="border-t border-ocean-100 pt-3 space-y-2">
+        <h4 class="text-[11px] font-bold uppercase text-ocean-600">Recent payouts</h4>
+        <div id="payoutHistoryList" class="space-y-1.5"></div>
+        <input type="text" id="payoutVoidReasonInput" maxlength="200" placeholder="Reason to void a payout (type here, then click Void)" class="w-full px-3 py-2 rounded-xl border border-ocean-200 text-xs focus:outline-none focus:border-red-400" />
+      </div>
     </div>
   </div>
 
@@ -1180,7 +1280,52 @@
           .replace(/\)/g, '\\)');
       }
 
-      function buildLightweightWaiverPdfBlob({ title, signerName, signedAtIso, bodyLines = [], signatureDataUrl = '' }) {
+      function collectWaiverDocumentLines(rootEl) {
+        if (!rootEl) return [];
+        const out = [];
+        rootEl.querySelectorAll('p, label').forEach(node => {
+          if (node.tagName === 'LABEL' && !node.querySelector('input[type="checkbox"]')) return;
+          const txt = (node.textContent || '').replace(/\s+/g, ' ').trim();
+          if (txt) {
+            out.push(txt);
+            out.push('');
+          }
+        });
+        return out;
+      }
+
+      function canvasToWhiteJpeg(canvas) {
+        try {
+          const w = canvas.width || 0;
+          const h = canvas.height || 0;
+          if (!w || !h) return null;
+          const tmp = document.createElement('canvas');
+          tmp.width = w;
+          tmp.height = h;
+          const ctx = tmp.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(canvas, 0, 0);
+          const b64 = (tmp.toDataURL('image/jpeg', 0.92).split(',')[1]) || '';
+          if (!b64) return null;
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return { bytes, width: w, height: h };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function buildLightweightWaiverPdfBlob({ title, signerName, signedAtIso, bodyLines = [], signatureDataUrl = '', signatureJpeg = null }) {
+        const enc = new TextEncoder();
+        const clean = (s) => String(s == null ? '' : s)
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2013\u2014]/g, '-')
+          .replace(/\u2026/g, '...')
+          .replace(/\u00A0/g, ' ');
+
         const lines = [
           `SWIM WITH SAIRY - ${title}`,
           `Legal Signer Name: ${signerName}`,
@@ -1188,13 +1333,20 @@
           `------------------------------------------------------------`,
           ...bodyLines,
           `------------------------------------------------------------`,
-          `Electronic Signature Captured & Verified via Swim with Sairy`,
-          `Signature Digest Preview: ${signatureDataUrl.slice(0, 64)}...`
+          `Electronic Signature Captured & Verified via Swim with Sairy`
         ];
+        if (!signatureJpeg) {
+          lines.push(`Signature Digest Preview: ${signatureDataUrl.slice(0, 64)}...`);
+        }
 
         const wrappedLines = [];
-        lines.forEach(line => {
-          const words = String(line).split(' ');
+        lines.forEach(raw => {
+          const line = clean(raw);
+          if (line.trim() === '') {
+            wrappedLines.push('');
+            return;
+          }
+          const words = line.split(' ');
           let current = '';
           words.forEach(w => {
             if ((current + ' ' + w).trim().length > 84) {
@@ -1204,43 +1356,109 @@
               current = (current + ' ' + w).trim();
             }
           });
-          if (current) wrappedLines.push(current);
+          if (current) wrappedLines.push(current.trim());
         });
 
-        let contentStream = 'BT\n/F1 10 Tf\n50 750 Td\n14 TL\n';
-        wrappedLines.slice(0, 48).forEach((ln, idx) => {
-          if (idx === 0) {
-            contentStream += `(${escapePdfText(ln)}) Tj\n`;
-          } else {
-            contentStream += `T* (${escapePdfText(ln)}) Tj\n`;
-          }
-        });
-        contentStream += 'ET';
-
-        const objects = [
-          '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
-          '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
-          '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
-          `4 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}\nendstream\nendobj\n`,
-          '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n'
-        ];
-
-        let pdf = '%PDF-1.4\n';
-        const offsets = [0];
-        objects.forEach(obj => {
-          offsets.push(pdf.length);
-          pdf += obj;
-        });
-
-        const xrefStart = pdf.length;
-        pdf += `xref\n0 ${objects.length + 1}\n`;
-        pdf += '0000000000 65535 f \n';
-        for (let i = 1; i <= objects.length; i++) {
-          pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+        const LINES_PER_PAGE = 46;
+        const LEADING = 14;
+        const TOP_Y = 750;
+        const pages = [];
+        for (let i = 0; i < wrappedLines.length; i += LINES_PER_PAGE) {
+          pages.push(wrappedLines.slice(i, i + LINES_PER_PAGE));
         }
-        pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+        if (pages.length === 0) pages.push([]);
 
-        return new Blob([pdf], { type: 'application/pdf' });
+        let sigW = 0;
+        let sigH = 0;
+        if (signatureJpeg) {
+          sigW = Math.min(240, signatureJpeg.width);
+          sigH = sigW * (signatureJpeg.height / signatureJpeg.width);
+          const lastCount = pages[pages.length - 1].length;
+          const yEnd = TOP_Y - LEADING * lastCount;
+          if (yEnd - (sigH + 40) < 50) pages.push([]);
+        }
+
+        const imgId = signatureJpeg ? 4 : 0;
+        const firstPageId = signatureJpeg ? 5 : 4;
+        const resources = signatureJpeg
+          ? '<< /Font << /F1 3 0 R >> /XObject << /Im1 4 0 R >> >>'
+          : '<< /Font << /F1 3 0 R >> >>';
+
+        const objects = [];
+        const kids = pages.map((_, i) => `${firstPageId + i * 2} 0 R`).join(' ');
+        objects.push(enc.encode('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'));
+        objects.push(enc.encode(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>\nendobj\n`));
+        objects.push(enc.encode('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n'));
+
+        if (signatureJpeg) {
+          const head = enc.encode(
+            `${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${signatureJpeg.width} /Height ${signatureJpeg.height} ` +
+            `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${signatureJpeg.bytes.length} >>\nstream\n`
+          );
+          const tail = enc.encode('\nendstream\nendobj\n');
+          const merged = new Uint8Array(head.length + signatureJpeg.bytes.length + tail.length);
+          merged.set(head, 0);
+          merged.set(signatureJpeg.bytes, head.length);
+          merged.set(tail, head.length + signatureJpeg.bytes.length);
+          objects.push(merged);
+        }
+
+        pages.forEach((pageLines, i) => {
+          const pageId = firstPageId + i * 2;
+          const contentId = pageId + 1;
+          let stream = `BT\n/F1 10 Tf\n50 ${TOP_Y} Td\n${LEADING} TL\n`;
+          pageLines.forEach((ln, idx) => {
+            if (idx === 0) {
+              if (ln !== '') stream += `(${escapePdfText(ln)}) Tj\n`;
+            } else if (ln === '') {
+              stream += 'T*\n';
+            } else {
+              stream += `T* (${escapePdfText(ln)}) Tj\n`;
+            }
+          });
+          stream += 'ET\n';
+
+          if (signatureJpeg && i === pages.length - 1) {
+            const yEnd = TOP_Y - LEADING * pageLines.length;
+            const labelY = yEnd - 18;
+            const imgY = labelY - 8 - sigH;
+            stream += `BT\n/F1 10 Tf\n50 ${labelY.toFixed(2)} Td\n(Signature:) Tj\nET\n`;
+            stream += `q\n${sigW.toFixed(2)} 0 0 ${sigH.toFixed(2)} 50 ${imgY.toFixed(2)} cm\n/Im1 Do\nQ\n`;
+          }
+
+          const streamBytes = enc.encode(stream);
+          objects.push(enc.encode(
+            `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentId} 0 R /Resources ${resources} >>\nendobj\n`
+          ));
+          const cHead = enc.encode(`${contentId} 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n`);
+          const cTail = enc.encode('endstream\nendobj\n');
+          const cMerged = new Uint8Array(cHead.length + streamBytes.length + cTail.length);
+          cMerged.set(cHead, 0);
+          cMerged.set(streamBytes, cHead.length);
+          cMerged.set(cTail, cHead.length + streamBytes.length);
+          objects.push(cMerged);
+        });
+
+        const parts = [];
+        const offsets = [0];
+        let pos = 0;
+        const headerBytes = enc.encode('%PDF-1.4\n');
+        parts.push(headerBytes);
+        pos += headerBytes.length;
+        objects.forEach(obj => {
+          offsets.push(pos);
+          parts.push(obj);
+          pos += obj.length;
+        });
+
+        let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+        for (let i = 1; i <= objects.length; i++) {
+          xref += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+        }
+        xref += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF`;
+        parts.push(enc.encode(xref));
+
+        return new Blob(parts, { type: 'application/pdf' });
       }
 
       async function archiveSignedWaiverArtifacts({
@@ -1260,7 +1478,8 @@
           signerName,
           signedAtIso,
           bodyLines,
-          signatureDataUrl
+          signatureDataUrl,
+          signatureJpeg: canvasToWhiteJpeg(canvas)
         });
 
         const [pngBuf, pdfBuf] = await Promise.all([
@@ -2167,36 +2386,56 @@
         return { validSlots, conflictSlots, durationMins: chosenDurationMins };
       }
 
-      function calculateEmployeeWeeklyPayout(emp) {
-        const rate = Number(emp?.hourlyRate) || 40;
-        if (emp?.paidForWeek) {
-          return {
-            lessonCount: 0,
-            hours: 0,
-            rate,
-            payout: 0,
-            formattedPayout: '0.00'
-          };
-        }
+      function getLessonEndDate(b) {
+        const parts = String(b.date || '').slice(0, 10).split('-').map(Number);
+        if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return null;
+        const mins = (Number(b.startMins) || 0) + (Number(b.durationMins) || LESSON_DURATION_MINS);
+        return new Date(parts[0], parts[1] - 1, parts[2], 0, mins, 0, 0);
+      }
 
-        const bounds = getActiveWeekBounds();
-        const eligibleBookings = appState.bookings.filter(b => {
-          if (b.employeeId !== emp.id || b.status !== 'confirmed') return false;
-          if (b.date < bounds.startDateStr || b.date > bounds.endSatDateStr) return false;
-          if (b.date === bounds.endSatDateStr && b.startMins >= bounds.cutoffMins) return false;
-          return true;
+      // Payout ledger: a finished, confirmed lesson with no payoutId is "owed".
+      // Paying stamps those lessons, so early/late payments never double count or run forever.
+      function calculateEmployeeWeeklyPayout(emp, throughDate = null) {
+        const rate = Number(emp?.hourlyRate) || 40;
+        const rateCents = Math.round(rate * 100);
+        const now = new Date();
+        const cutoff = throughDate && throughDate < now ? throughDate : now;
+        const inc = { count: 0, mins: 0 };
+        const later = { count: 0, mins: 0 };
+        const up = { count: 0, mins: 0 };
+
+        appState.bookings.forEach(b => {
+          if (b.employeeId !== emp.id || b.status !== 'confirmed' || b.payoutId) return;
+          const end = getLessonEndDate(b);
+          if (!end) return;
+          const mins = Number(b.durationMins) || LESSON_DURATION_MINS;
+          const bucket = end <= cutoff ? inc : (end <= now ? later : up);
+          bucket.count += 1;
+          bucket.mins += mins;
         });
 
-        const totalMins = eligibleBookings.reduce((sum, b) => sum + (Number(b.durationMins) || LESSON_DURATION_MINS), 0);
-        const hours = totalMins / 60;
-        const payout = hours * rate;
+        const toCents = m => Math.round(m * rateCents / 60);
+        const cents = toCents(inc.mins);
+        const lastPayout = (appState.payouts || []).filter(p => p.employee_id === emp.id && p.status !== 'void')[0] || null;
 
         return {
-          lessonCount: eligibleBookings.length,
-          hours,
+          lessonCount: inc.count,
+          hours: inc.mins / 60,
+          minutes: inc.mins,
           rate,
-          payout,
-          formattedPayout: payout.toFixed(2)
+          rateCents,
+          cents,
+          payout: cents / 100,
+          formattedPayout: (cents / 100).toFixed(2),
+          laterCount: later.count,
+          laterMinutes: later.mins,
+          laterCents: toCents(later.mins),
+          upcomingCount: up.count,
+          upcomingHours: up.mins / 60,
+          upcomingMinutes: up.mins,
+          upcomingCents: toCents(up.mins),
+          formattedUpcoming: (toCents(up.mins) / 100).toFixed(2),
+          lastPayout
         };
       }
 
@@ -2915,10 +3154,23 @@
               date: b.lesson_date,
               startMins: Number(b.start_mins),
               durationMins: Number(b.duration_mins) || LESSON_DURATION_MINS,
-              status: b.status || 'confirmed'
+              status: b.status || 'confirmed',
+              payoutId: b.payout_id || null
             }));
             const localSeedBookings = appState.bookings.filter(b => !isUuid(b.id));
             appState.bookings = [...mappedBookings, ...localSeedBookings];
+          }
+
+          try {
+            const { data: payoutsData, error: payoutsErr } = await supabaseClient
+              .from('payouts')
+              .select('*')
+              .order('paid_at', { ascending: false });
+            if (!payoutsErr && Array.isArray(payoutsData)) {
+              appState.payouts = payoutsData;
+            }
+          } catch (payoutsLoadErr) {
+            console.warn('Payouts load warning:', payoutsLoadErr);
           }
 
           const { data: notesData, error: notesErr } = await supabaseClient
@@ -5072,19 +5324,7 @@
 
         insertedBookings.forEach(b => appState.bookings.push(b));
 
-        if (instructor.paidForWeek) {
-          instructor.paidForWeek = false;
-          if (supabaseClient && isUuid(instructor.id)) {
-            try {
-              await supabaseClient
-                .from('profiles')
-                .update({ paid_for_week: false, updated_at: new Date().toISOString() })
-                .eq('id', instructor.id);
-            } catch (err) {
-              console.warn('Reset paid_for_week warning:', err);
-            }
-          }
-        }
+        // Payout ledger: paid status is tracked per lesson (payouts table); nothing to reset here.
 
         const bookedDurationMins = insertedBookings[0]?.durationMins || getActiveSelectedDurationMins(activeClientId);
         await adjustClientLessonsByDuration(activeClientId, bookedDurationMins, -insertedBookings.length);
@@ -5291,7 +5531,7 @@
             mediaReleaseOptedIn: mediaOptIn,
             title: 'ADULT PARTICIPANT LIABILITY WAIVER & RELEASE',
             bodyLines: [
-              'Participant voluntarily assumes inherent aquatic risks and releases Swim with Sairy from ordinary negligence.',
+              ...collectWaiverDocumentLines(document.getElementById('adultWaiverTimestamp')?.closest('.space-y-3')),
               `Optional Photo/Media Release Opt-In: ${mediaOptIn ? 'YES' : 'NO'}`
             ],
             canvas: adultCanvas
@@ -5308,7 +5548,7 @@
               mediaReleaseOptedIn: mediaOptIn,
               title: 'MINOR SWIMMER LIABILITY & ON-SITE SUPERVISION WAIVER',
               bodyLines: [
-                'Parent/Guardian consents to minor swimmer participation and agrees to remain on-site at the pool deck for all lessons.',
+                ...collectWaiverDocumentLines(document.getElementById('minorWaiverSection')),
                 `Parent/Guardian Signer: ${minorGuardianName}`
               ],
               canvas: minorCanvas
@@ -5422,7 +5662,7 @@
             mediaReleaseOptedIn: false,
             title: 'EMPLOYEE INSTRUCTOR ONBOARDING, SAFETY & CONFIDENTIALITY WAIVER',
             bodyLines: [
-              'Instructor affirms active aquatic safety/CPR readiness, pool-deck supervision protocols, and client data confidentiality.',
+              ...collectWaiverDocumentLines(document.getElementById('employeeWaiverTimestamp')?.closest('.space-y-3')),
               `Instructor Legal Name: ${signerName}`
             ],
             canvas: empCanvas
@@ -5571,14 +5811,17 @@
                 <!-- Weekly Payout Calculator -->
                 <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-emerald-200 flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Weekly Payout Calculator</span>
-                    <h2 class="font-display text-lg font-extrabold text-ocean-950 mt-1">Scheduled Weekly Payout (Through Saturday 10:00 PM)</h2>
+                    <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Earnings Ledger</span>
+                    <h2 class="font-display text-lg font-extrabold text-ocean-950 mt-1">Earned &amp; Unpaid (Finished Lessons)</h2>
                     <p class="text-xs text-ocean-600">
-                      Active lessons this week (up to Saturday 10:00 PM): <strong>${payoutData.lessonCount} lesson(s) (${payoutData.hours.toFixed(2)} hrs)</strong> @ <strong>$${payoutData.rate.toFixed(2)}/hr</strong>
+                      Finished lessons not yet paid: <strong>${payoutData.lessonCount} lesson(s) (${payoutData.hours.toFixed(2)} hrs)</strong> @ <strong>$${payoutData.rate.toFixed(2)}/hr</strong>
+                    </p>
+                    <p class="text-[11px] text-ocean-500 mt-1">
+                      Upcoming, not earned yet: ${payoutData.upcomingCount} lesson(s) (${payoutData.upcomingHours.toFixed(2)} hrs) ≈ $${payoutData.formattedUpcoming}${payoutData.lastPayout ? ` · Last paid: $${(payoutData.lastPayout.amount_cents / 100).toFixed(2)} on ${new Date(payoutData.lastPayout.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}
                     </p>
                   </div>
                   <div class="bg-emerald-50 border border-emerald-200 px-5 py-3 rounded-2xl text-right">
-                    <span class="text-[10px] font-bold uppercase text-emerald-700 block">Estimated Payout</span>
+                    <span class="text-[10px] font-bold uppercase text-emerald-700 block">Owed Now</span>
                     <span class="font-display text-2xl font-extrabold text-emerald-900">$${payoutData.formattedPayout}</span>
                   </div>
                 </div>
@@ -6469,35 +6712,219 @@
         showToast('Pay Rate Updated', `${emp.name}'s hourly rate is now $${emp.hourlyRate.toFixed(2)}/hr in Supabase.`, 'success');
       }
 
-      async function markEmployeePaidForWeek(empId) {
-        const emp = appState.employees.find(e => e.id === empId);
-        if (!emp) return;
-        const currentPayout = calculateEmployeeWeeklyPayout(emp);
-        const paidAmountStr = currentPayout.formattedPayout;
-        const paidTs = new Date().toISOString();
+      let payoutModalState = { empId: null, preview: null, busy: false };
 
-        emp.paidForWeek = true;
-        emp.paidAtTimestamp = paidTs;
+      function payoutCentsToStr(c) {
+        return (Number(c || 0) / 100).toFixed(2);
+      }
+
+      function payoutLocalInputValue(d) {
+        const p = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+      }
+
+      function getPayoutThroughDate() {
+        const el = document.getElementById('payoutThroughInput');
+        const d = el && el.value ? new Date(el.value) : new Date();
+        return isNaN(d.getTime()) || d > new Date() ? new Date() : d;
+      }
+
+      function renderPayoutModal() {
+        const emp = appState.employees.find(e => e.id === payoutModalState.empId);
+        const pv = payoutModalState.preview;
+        if (!emp || !pv) return;
+
+        const hrs = m => (Number(m || 0) / 60).toFixed(2);
+        const summary = document.getElementById('payoutSummary');
+        summary.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-emerald-700 block">Owed now to ${escapeHtml(emp.name)}</span>
+              <span class="text-xs text-ocean-600">${pv.included_count} finished lesson(s) · ${hrs(pv.included_minutes)} hrs @ $${payoutCentsToStr(pv.hourly_rate_cents)}/hr</span>
+            </div>
+            <span class="font-display text-2xl font-extrabold text-emerald-900">$${payoutCentsToStr(pv.included_cents)}</span>
+          </div>
+          ${Number(pv.later_count) > 0 ? `<p class="text-[11px] text-amber-700 mt-2">Also finished after your "pay through" time (stays owed): ${pv.later_count} lesson(s) · $${payoutCentsToStr(pv.later_cents)}</p>` : ''}
+          <p class="text-[11px] text-ocean-500 mt-2">Upcoming, not earned yet: ${pv.upcoming_count} lesson(s) · about $${payoutCentsToStr(pv.upcoming_cents)}</p>
+          ${pv.source === 'browser' ? '<p class="text-[10px] text-ocean-400 mt-1">Estimated in this browser. The database re-checks the exact amount when you confirm.</p>' : ''}
+        `;
+
+        const confirmBtn = document.getElementById('payoutConfirmBtn');
+        const hasOwed = Number(pv.included_count) > 0;
+        document.getElementById('payoutFormSection').classList.toggle('hidden', !hasOwed);
+        confirmBtn.disabled = !hasOwed || payoutModalState.busy;
+        confirmBtn.textContent = payoutModalState.busy ? 'Recording...' : `Record $${payoutCentsToStr(pv.included_cents)} Payout`;
+
+        const history = (appState.payouts || []).filter(p => p.employee_id === emp.id).slice(0, 6);
+        const list = document.getElementById('payoutHistoryList');
+        list.innerHTML = history.length === 0
+          ? '<p class="text-xs text-ocean-500">No payouts recorded yet.</p>'
+          : history.map(p => `
+              <div class="flex items-center justify-between gap-2 bg-ocean-50 border border-ocean-100 rounded-xl px-3 py-2 text-xs">
+                <div class="min-w-0">
+                  <span class="font-extrabold text-ocean-950">$${payoutCentsToStr(p.amount_cents)}</span>
+                  <span class="text-ocean-500"> · ${p.lesson_count} lesson(s) · ${new Date(p.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                  <span class="block text-[10px] text-ocean-400 truncate">${escapeHtml([p.method, p.reference].filter(Boolean).join(' · '))}${p.status === 'void' ? ' · VOID: ' + escapeHtml(p.void_reason || '') : ''}</span>
+                </div>
+                ${p.status === 'void'
+                  ? '<span class="px-2 py-0.5 rounded-lg bg-red-100 text-red-700 font-bold text-[10px]">VOID</span>'
+                  : `<button type="button" data-void-payout="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-bold text-[10px]">Void</button>`}
+              </div>
+            `).join('');
+
+        list.querySelectorAll('[data-void-payout]').forEach(btn => {
+          btn.onclick = () => voidPayoutFromModal(btn.getAttribute('data-void-payout'));
+        });
+      }
+
+      async function refreshPayoutPreview() {
+        const emp = appState.employees.find(e => e.id === payoutModalState.empId);
+        if (!emp) return;
+        const through = getPayoutThroughDate();
+        let preview = null;
 
         if (supabaseClient && isUuid(emp.id)) {
           try {
-            await supabaseClient
-              .from('profiles')
-              .update({
-                paid_for_week: true,
-                paid_at_timestamp: paidTs,
-                updated_at: paidTs
-              })
-              .eq('id', emp.id);
+            const { data, error } = await supabaseClient.rpc('payout_preview', {
+              p_employee_id: emp.id,
+              p_through: through.toISOString()
+            });
+            if (!error && data) preview = data;
+            else if (error) console.warn('payout_preview warning:', error);
           } catch (err) {
-            console.warn('Supabase paid_for_week update warning:', err);
+            console.warn('payout_preview warning:', err);
           }
         }
 
+        if (!preview) {
+          const local = calculateEmployeeWeeklyPayout(emp, through);
+          preview = {
+            source: 'browser',
+            hourly_rate_cents: local.rateCents,
+            included_count: local.lessonCount,
+            included_minutes: local.minutes,
+            included_cents: local.cents,
+            later_count: local.laterCount,
+            later_minutes: local.laterMinutes,
+            later_cents: local.laterCents,
+            upcoming_count: local.upcomingCount,
+            upcoming_minutes: local.upcomingMinutes,
+            upcoming_cents: local.upcomingCents
+          };
+        }
+
+        payoutModalState.preview = preview;
+        renderPayoutModal();
+      }
+
+      function closePayoutModal() {
+        document.getElementById('payoutModal').classList.add('hidden');
+        payoutModalState = { empId: null, preview: null, busy: false };
+      }
+
+      async function markEmployeePaidForWeek(empId) {
+        const emp = appState.employees.find(e => e.id === empId);
+        if (!emp) return;
+
+        payoutModalState = { empId, preview: null, busy: false };
+        document.getElementById('payoutModalTitle').textContent = `Payout: ${emp.name}`;
+        const throughEl = document.getElementById('payoutThroughInput');
+        const nowLocal = payoutLocalInputValue(new Date());
+        throughEl.value = nowLocal;
+        throughEl.max = nowLocal;
+        document.getElementById('payoutReferenceInput').value = '';
+        document.getElementById('payoutNoteInput').value = '';
+        document.getElementById('payoutVoidReasonInput').value = '';
+        document.getElementById('payoutModal').classList.remove('hidden');
+
+        throughEl.onchange = () => refreshPayoutPreview();
+        document.getElementById('closePayoutModalBtn').onclick = closePayoutModal;
+        document.getElementById('cancelPayoutBtn').onclick = closePayoutModal;
+        document.getElementById('payoutConfirmBtn').onclick = confirmPayoutFromModal;
+
+        await refreshPayoutPreview();
+      }
+
+      async function confirmPayoutFromModal() {
+        if (payoutModalState.busy) return;
+        const emp = appState.employees.find(e => e.id === payoutModalState.empId);
+        const pv = payoutModalState.preview;
+        if (!emp || !pv || !(Number(pv.included_count) > 0)) {
+          showToast('Nothing To Pay', 'There are no finished, unpaid lessons for this instructor.', 'info');
+          return;
+        }
+
+        const through = getPayoutThroughDate();
+        const method = document.getElementById('payoutMethodSelect').value;
+        const reference = document.getElementById('payoutReferenceInput').value.trim();
+        const note = document.getElementById('payoutNoteInput').value.trim();
+        const expectedCents = Number(pv.included_cents);
+
+        payoutModalState.busy = true;
+        renderPayoutModal();
+
+        let paidCents = expectedCents;
+        let paidLessons = Number(pv.included_count);
+
+        if (supabaseClient && isUuid(emp.id)) {
+          try {
+            const { data, error } = await supabaseClient.rpc('admin_create_payout', {
+              p_employee_id: emp.id,
+              p_through: through.toISOString(),
+              p_method: method,
+              p_reference: reference,
+              p_note: note,
+              p_expected_amount_cents: expectedCents
+            });
+            if (error) {
+              payoutModalState.busy = false;
+              showToast('Payout Not Recorded', error.message || 'The database rejected this payout.', 'error');
+              await refreshPayoutPreview();
+              return;
+            }
+            paidCents = Number(data?.amount_cents ?? expectedCents);
+            paidLessons = Number(data?.lesson_count ?? paidLessons);
+          } catch (err) {
+            payoutModalState.busy = false;
+            console.warn('admin_create_payout warning:', err);
+            showToast('Payout Not Recorded', 'Could not reach the database. Nothing was saved. Try again.', 'error');
+            await refreshPayoutPreview();
+            return;
+          }
+          await hydrateAllDataFromSupabase();
+        } else {
+          // Offline / demo data: record the same ledger rows locally.
+          const nowTs = new Date();
+          const owed = appState.bookings.filter(b => {
+            if (b.employeeId !== emp.id || b.status !== 'confirmed' || b.payoutId) return false;
+            const end = getLessonEndDate(b);
+            return end && end <= through && end <= nowTs;
+          });
+          const localId = 'local_payout_' + Date.now();
+          owed.forEach(b => { b.payoutId = localId; });
+          appState.payouts = appState.payouts || [];
+          appState.payouts.unshift({
+            id: localId,
+            employee_id: emp.id,
+            amount_cents: expectedCents,
+            lesson_count: owed.length,
+            total_minutes: owed.reduce((s, b) => s + (Number(b.durationMins) || LESSON_DURATION_MINS), 0),
+            hourly_rate_cents: Number(pv.hourly_rate_cents),
+            method,
+            reference,
+            note,
+            status: 'paid',
+            paid_at: nowTs.toISOString(),
+            paid_through: through.toISOString()
+          });
+          paidLessons = owed.length;
+        }
+
+        const paidAmountStr = payoutCentsToStr(paidCents);
         const savedNotice = await createSupabasePortalNotice({
           targetUserId: emp.id,
           noticeType: 'employee_paid',
-          message: `You have been paid $${paidAmountStr} for the week by Admin!`,
+          message: `You have been paid $${paidAmountStr} for ${paidLessons} completed lesson(s) by Admin!`,
           payload: { amount: paidAmountStr }
         });
 
@@ -6507,12 +6934,52 @@
           amount: paidAmountStr
         });
 
+        closePayoutModal();
         renderApp();
         showToast(
-          'Employee Marked Paid',
-          `Marked ${emp.name} paid ($${paidAmountStr}). Weekly payout reset to $0.00 and notification saved to Supabase.`,
+          'Payout Recorded',
+          `Recorded $${paidAmountStr} for ${emp.name} (${paidLessons} lesson(s)). Only lessons that finished by your "pay through" time were marked paid.`,
           'success'
         );
+      }
+
+      async function voidPayoutFromModal(payoutId) {
+        if (payoutModalState.busy) return;
+        const reason = document.getElementById('payoutVoidReasonInput').value.trim();
+        if (!reason) {
+          showToast('Reason Required', 'Type a reason in the void box first, then click Void.', 'error');
+          return;
+        }
+
+        if (supabaseClient && isUuid(payoutId)) {
+          try {
+            const { error } = await supabaseClient.rpc('admin_void_payout', {
+              p_payout_id: payoutId,
+              p_reason: reason
+            });
+            if (error) {
+              showToast('Void Failed', error.message || 'The database rejected this void.', 'error');
+              return;
+            }
+          } catch (err) {
+            console.warn('admin_void_payout warning:', err);
+            showToast('Void Failed', 'Could not reach the database. Nothing was changed.', 'error');
+            return;
+          }
+          await hydrateAllDataFromSupabase();
+        } else {
+          const p = (appState.payouts || []).find(x => x.id === payoutId);
+          if (p) {
+            p.status = 'void';
+            p.void_reason = reason;
+          }
+          appState.bookings.forEach(b => { if (b.payoutId === payoutId) b.payoutId = null; });
+        }
+
+        document.getElementById('payoutVoidReasonInput').value = '';
+        renderApp();
+        showToast('Payout Voided', 'Those lessons are owed again.', 'success');
+        await refreshPayoutPreview();
       }
 
       async function approveEmployeeWorkingHours(empId) {
@@ -6899,11 +7366,11 @@
 
                           <div class="grid grid-cols-2 gap-2 bg-ocean-50 p-3 rounded-2xl border border-ocean-100 text-xs mb-3">
                             <div>
-                              <span class="text-ocean-500 block">Weekly Hours (Sat 10pm)</span>
+                              <span class="text-ocean-500 block">Unpaid Hours (finished)</span>
                               <span class="font-extrabold text-ocean-950 text-base">${payoutInfo.hours.toFixed(2)} hrs (${payoutInfo.lessonCount})</span>
                             </div>
                             <div>
-                              <span class="text-ocean-500 block">Weekly Payout</span>
+                              <span class="text-ocean-500 block">Owed To Instructor</span>
                               <span class="font-extrabold text-emerald-700 text-base">$${payoutInfo.formattedPayout}</span>
                             </div>
                           </div>
@@ -6925,12 +7392,12 @@
                               type="button"
                               data-mark-paid-emp="${emp.id}"
                               class="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs transition shadow-sm ${
-                                emp.paidForWeek
+                                payoutInfo.lessonCount === 0
                                   ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
                                   : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                               }"
                             >
-                              ${emp.paidForWeek ? '✓ Paid for Week ($0.00) — Click to Re-Notify' : 'Mark Paid for Week'}
+                              ${payoutInfo.lessonCount === 0 ? 'Nothing owed — View Payouts' : 'Record Payout ($' + payoutInfo.formattedPayout + ')'}
                             </button>
 
                             <button
@@ -6943,7 +7410,7 @@
                           </div>
 
                           <div class="flex items-center justify-between text-[11px] text-ocean-500 font-semibold">
-                            <span>Every Saturday at 10:00 PM</span>
+                            <span>Upcoming: ${payoutInfo.upcomingCount} lesson(s) ≈ $${payoutInfo.formattedUpcoming}</span>
                             <span class="text-cyan-700 font-bold">Select for Superuser Edit →</span>
                           </div>
                         </div>
