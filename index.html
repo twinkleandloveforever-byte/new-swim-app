@@ -3023,27 +3023,18 @@
       const appState = {
         currentView: 'public',
         currentUser: null,
-        selectedInstructorId: 'emp_sairy',
+        selectedInstructorId: null,
         instructorSearchQuery: '',
         pendingSignupZip: null,
         clientProfilePanelOpen: false,
 
-        clientLessonsById: {
-          cli_alex: 9,
-          cli_priya: 4
-        },
-        clientLessonBreakdownById: {
-          cli_alex: { 30: 5, 60: 1, 240: 3 },
-          cli_priya: { 30: 4 }
-        },
+        clientLessonsById: {},
+        clientLessonBreakdownById: {},
         selectedPackageDuration: 30,
         selectedLessonDurationMins: 30,
         pendingSlotForDurationChoice: null,
         pendingDemoPackage: null,
-        clientLifetimeReviewsByAccount: {
-          cli_alex: 0,
-          cli_priya: 0
-        },
+        clientLifetimeReviewsByAccount: {},
         selectedReviewStars: 5,
         waiverSigned: false,
         signedWaiverRecords: [],
@@ -3062,273 +3053,21 @@
         pendingClientReviews: [],
         cancellationHistory: [],
         expandedEmployeeApptId: null,
-        selectedAdminEmployeeId: 'emp_sairy',
+        selectedAdminEmployeeId: null,
         adminDirectorySearch: '',
         adminOpenSections: [],
         adminSuperuserTarget: null,
         activeSecretPhotoIndex: null,
 
-        reviews: [
-          {
-            name: 'Sarah M.',
-            location: 'Sugar Land, TX (77479)',
-            swimmer: 'Parent of 2 (Ages 5 & 8)',
-            rating: 5,
-            quote: 'Coach Sairy had both of my kids floating and swimming across our backyard pool in just four lessons! Having her come right to our home made all the difference.'
-          },
-          {
-            name: 'David & Priya K.',
-            location: 'Richmond, TX (77469)',
-            swimmer: 'Toddler Water Safety',
-            rating: 5,
-            quote: 'Patient, encouraging, and deeply focused on safety. Our 3-year-old went from clinging to the steps to excitedly blowing bubbles and kicking on his own.'
-          },
-          {
-            name: 'Elena R.',
-            location: 'Missouri City, TX (77459)',
-            swimmer: 'Adult Beginner',
-            rating: 5,
-            quote: 'I put off learning to swim for 30 years out of fear. Coach Maya made me feel completely calm and judgment-free in my own pool. Best decision I ever made.'
-          },
-          {
-            name: 'Marcus T.',
-            location: 'Sugar Land, TX (77478)',
-            swimmer: 'Competitive Swim Prep',
-            rating: 5,
-            quote: 'Coach Jordan refined my son’s freestyle breathing and flip turns right before summer league tryouts. His times dropped noticeably within two weeks!'
-          },
-          {
-            name: 'Hannah L.',
-            location: 'Stafford, TX (77477)',
-            swimmer: 'Parent of 6-Year-Old',
-            rating: 5,
-            quote: 'The 15-minute scheduling slots and hourly weather forecast made booking effortless, and the coaches are always punctual, warm, and super professional.'
-          }
-        ],
+        reviews: [],
 
-        collagePhotos: [
-          {
-            url: 'https://images.unsplash.com/photo-1519315901367-f34ff9154487?auto=format&fit=crop&w=800&q=80',
-            caption: 'Morning Freestyle Technique'
-          },
-          {
-            url: 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80',
-            caption: 'Backyard Pool Sessions in Sugar Land'
-          },
-          {
-            url: 'https://images.unsplash.com/photo-1560089000-7433a4ebbd64?auto=format&fit=crop&w=800&q=80',
-            caption: 'Confidence & Back-Float Milestones'
-          },
-          {
-            url: 'https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=800&q=80',
-            caption: 'Competitive Stroke Refinement'
-          },
-          {
-            url: 'https://images.unsplash.com/photo-1572331165267-854da2b10ccc?auto=format&fit=crop&w=800&q=80',
-            caption: 'Private 1-on-1 Coaching'
-          },
-          {
-            url: 'https://images.unsplash.com/photo-1600965962102-9d260a71890d?auto=format&fit=crop&w=800&q=80',
-            caption: 'Certified Water Safety & Lifeguard Care'
-          }
-        ],
+        collagePhotos: [],
 
-        employees: [
-          {
-            id: 'emp_sairy',
-            name: 'Coach Sairy',
-            roleBadge: 'Founder & Lead Instructor',
-            certifications: 'Lifeguard • CPR/AED • WSI Certified',
-            email: 'swimwithsairy@gmail.com',
-            zip: '77479',
-            locationLabel: 'Sugar Land 77479 • Base Hub',
-            timezone: getTimezoneFromZip('77479'),
-            avatar: 'https://i.postimg.cc/g0m4txjn/image000000.jpg',
-            bio: 'Founder of Swim with Sairy. Started teaching at 16 with a mission to help kids, teens, and adults build lifelong confidence and calm in the water. Lifeguard, CPR/AED & Water Safety Instructor certified.',
-            pendingBio: null,
-            pendingAvatar: null,
-            active: true,
-            publicVisible: true,
-            employeeWaiverSigned: true,
-            hourlyRate: 45,
-            paidForWeek: false,
-            paidAtTimestamp: null,
-            availableDays: [0, 1, 2, 3, 4, 5, 6],
-            workStartHour: 11,
-            workEndHour: 22,
-            daySchedules: {
-              0: { active: true, startHour: 11, endHour: 22 },
-              1: { active: true, startHour: 11, endHour: 22 },
-              2: { active: true, startHour: 11, endHour: 22 },
-              3: { active: true, startHour: 11, endHour: 22 },
-              4: { active: true, startHour: 11, endHour: 22 },
-              5: { active: true, startHour: 11, endHour: 22 },
-              6: { active: true, startHour: 11, endHour: 22 }
-            },
-            pendingDaySchedules: null
-          },
-          {
-            id: 'emp_maya',
-            name: 'Coach Maya',
-            roleBadge: 'Pediatric & Water-Anxiety Specialist',
-            certifications: 'WSI • Pediatric CPR/AED Certified',
-            email: 'maya.swim@example.com',
-            zip: '77469',
-            locationLabel: 'Richmond 77469 • 15 mins away',
-            timezone: getTimezoneFromZip('77469'),
-            avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80',
-            bio: 'Specializes in gentle toddler water introduction, foundational floating safety, and helping nervous beginners of all ages feel relaxed and joyful in their backyard pool.',
-            pendingBio: null,
-            pendingAvatar: null,
-            active: true,
-            publicVisible: true,
-            employeeWaiverSigned: true,
-            hourlyRate: 40,
-            paidForWeek: false,
-            paidAtTimestamp: null,
-            availableDays: [0, 2, 3, 4, 5, 6],
-            workStartHour: 12,
-            workEndHour: 22,
-            daySchedules: {
-              0: { active: true, startHour: 12, endHour: 22 },
-              1: { active: false, startHour: 12, endHour: 22 },
-              2: { active: true, startHour: 12, endHour: 22 },
-              3: { active: true, startHour: 12, endHour: 22 },
-              4: { active: true, startHour: 12, endHour: 22 },
-              5: { active: true, startHour: 12, endHour: 22 },
-              6: { active: true, startHour: 12, endHour: 22 }
-            },
-            pendingDaySchedules: null
-          },
-          {
-            id: 'emp_jordan',
-            name: 'Coach Jordan',
-            roleBadge: 'Stroke Mechanics & Endurance Coach',
-            certifications: 'USA Swim Coach • Lifeguard • CPR/AED',
-            email: 'jordan.swim@example.com',
-            zip: '77459',
-            locationLabel: 'Missouri City 77459 • 14 mins away',
-            timezone: getTimezoneFromZip('77459'),
-            avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80',
-            bio: 'Former collegiate swimmer focused on freestyle efficiency, breathing rhythm, flip turns, and summer-league competition prep for youth and adult swimmers.',
-            pendingBio: null,
-            pendingAvatar: null,
-            active: true,
-            publicVisible: true,
-            employeeWaiverSigned: true,
-            hourlyRate: 42,
-            paidForWeek: false,
-            paidAtTimestamp: null,
-            availableDays: [0, 1, 3, 4, 5, 6],
-            workStartHour: 13,
-            workEndHour: 22,
-            daySchedules: {
-              0: { active: true, startHour: 13, endHour: 22 },
-              1: { active: true, startHour: 13, endHour: 22 },
-              2: { active: false, startHour: 13, endHour: 22 },
-              3: { active: true, startHour: 13, endHour: 22 },
-              4: { active: true, startHour: 13, endHour: 22 },
-              5: { active: true, startHour: 13, endHour: 22 },
-              6: { active: true, startHour: 13, endHour: 22 }
-            },
-            pendingDaySchedules: null
-          }
-        ],
+        employees: [],
 
-        clients: [
-          {
-            id: 'cli_alex',
-            name: 'Alex Rivera',
-            email: 'alex.rivera@example.com',
-            zip: '77479',
-            address: '4218 Sweetwater Blvd, Sugar Land, TX 77479',
-            age: '7',
-            skillLevel: 'Beginner',
-            competitive: false,
-            level: 'Beginner',
-            notes: [
-              { id: 'n1', author: 'Coach Sairy', date: 'Nov 28, 2026', text: 'Comfortable putting face in water and blowing bubbles. Working on independent back float.' },
-              { id: 'n2', author: 'Coach Maya', date: 'Nov 30, 2026', text: 'Great kick rhythm with kickboard; needs gentle encouragement when transitioning to deep end.' }
-            ]
-          },
-          {
-            id: 'cli_priya',
-            name: 'Priya Patel',
-            email: 'priya.patel@example.com',
-            zip: '77469',
-            address: '1905 Riverstone Ranch Dr, Richmond, TX 77469',
-            age: '32',
-            skillLevel: 'Intermediate',
-            competitive: true,
-            level: 'Intermediate + Competitive',
-            notes: [
-              { id: 'n3', author: 'Coach Sairy', date: 'Nov 25, 2026', text: 'Focused on overcoming deep-water anxiety and rhythmic side breathing.' }
-            ]
-          }
-        ],
+        clients: [],
 
-        bookings: [
-          {
-            id: 'bk_101',
-            employeeId: 'emp_sairy',
-            clientId: 'cli_alex',
-            clientName: 'Alex Rivera',
-            date: '2026-12-08',
-            startMins: 16 * 60,
-            durationMins: 30,
-            status: 'confirmed'
-          },
-          {
-            id: 'bk_102',
-            employeeId: 'emp_sairy',
-            clientId: 'cli_priya',
-            clientName: 'Priya Patel',
-            date: '2026-12-12',
-            startMins: 16 * 60,
-            durationMins: 30,
-            status: 'confirmed'
-          },
-          {
-            id: 'bk_103',
-            employeeId: 'emp_sairy',
-            clientId: 'cli_priya',
-            clientName: 'Priya Patel',
-            date: '2026-12-10',
-            startMins: 11 * 60,
-            durationMins: 30,
-            status: 'confirmed'
-          },
-          {
-            id: 'bk_104',
-            employeeId: 'emp_maya',
-            clientId: 'cli_alex',
-            clientName: 'Alex Rivera',
-            date: '2026-12-09',
-            startMins: 15 * 60,
-            durationMins: 30,
-            status: 'confirmed'
-          },
-          {
-            id: 'bk_105',
-            employeeId: 'emp_maya',
-            clientId: 'cli_priya',
-            clientName: 'Priya Patel',
-            date: '2026-12-12',
-            startMins: 17 * 60,
-            durationMins: 30,
-            status: 'confirmed'
-          },
-          {
-            id: 'bk_106',
-            employeeId: 'emp_jordan',
-            clientId: 'cli_alex',
-            clientName: 'Alex Rivera',
-            date: '2026-12-11',
-            startMins: 14 * 60,
-            durationMins: 30,
-            status: 'confirmed'
-          }
-        ],
+        bookings: [],
 
         secretPhotos: [
           { id: 1, title: 'First Lap at Dawn', img: 'https://images.unsplash.com/photo-1519315901367-f34ff9154487?auto=format&fit=crop&w=600&q=80', caption: 'Early morning pool sessions before sunrise.', body: 'Early morning pool sessions before sunrise taught me discipline and quiet focus.' },
@@ -3348,7 +3087,7 @@
         if (appState.currentUser && appState.currentUser.role === 'client' && appState.currentUser.id) {
           return appState.currentUser.id;
         }
-        return appState.clients[0]?.id || 'cli_alex';
+        return appState.clients[0]?.id || '';
       }
 
       function isUuid(id) {
@@ -4233,6 +3972,7 @@
             </div>
           </section>
 
+          ${appState.reviews.length === 0 ? '' : `
           <!-- SMOOTH AUTO-SCROLLING REVIEWS MARQUEE -->
           <section class="py-14 md:py-20 bg-ocean-50/50 border-b border-ocean-100 overflow-hidden w-full">
             <div class="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8 mb-10 text-center">
@@ -4271,6 +4011,7 @@
               </div>
             </div>
           </section>
+          `}
 
           <!-- ABSTRACT PHOTO COLLAGE -->
           <section id="collage" class="py-14 md:py-20 bg-white border-b border-ocean-100 w-full overflow-hidden">
@@ -5127,7 +4868,7 @@
                     <div class="grid sm:grid-cols-2 gap-4">
                       <div>
                         <label class="block text-xs font-bold uppercase text-ocean-800 mb-1">Your Name *</label>
-                        <input type="text" id="clientPortalReviewName" required value="${escapeHtml(persistentFullName)}" placeholder="e.g., Alex Rivera" class="w-full px-4 py-2.5 rounded-xl border border-ocean-200 bg-white text-sm" />
+                        <input type="text" id="clientPortalReviewName" required value="${escapeHtml(persistentFullName)}" placeholder="Your name" class="w-full px-4 py-2.5 rounded-xl border border-ocean-200 bg-white text-sm" />
                       </div>
                       <div>
                         <label class="block text-xs font-bold uppercase text-ocean-800 mb-1">Swimmer / Program Label</label>
