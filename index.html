@@ -3304,6 +3304,7 @@
                 .map(n => ({
                   id: n.id,
                   author: n.author_name,
+                  authorId: n.author_id || null,
                   date: new Date(n.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
                   text: n.note_text
                 }));
@@ -6452,6 +6453,7 @@
         client.notes.unshift({
           id: noteId,
           author: authorName,
+          authorId: isUuid(appState.currentUser?.id) ? appState.currentUser.id : null,
           date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
           text
         });
@@ -7471,6 +7473,83 @@
         showToast('Superuser Update Saved', `Updated ${emp.name}'s pay rate and profile settings in Supabase.`, 'success');
       }
 
+      // Shared "Are you sure?" card for Admin Portal actions.
+      function showAdminConfirm(message, confirmLabel, onConfirm) {
+        const existing = document.getElementById('adminConfirmOverlay');
+        if (existing) existing.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'adminConfirmOverlay';
+        overlay.className = 'fixed inset-0 z-[300] flex items-center justify-center bg-black/50 px-4';
+        overlay.innerHTML = `
+          <div role="alertdialog" aria-modal="true" aria-labelledby="adminConfirmTitle" class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-red-200 space-y-4">
+            <h3 id="adminConfirmTitle" class="font-display text-xl font-extrabold text-ocean-950">Are you sure?</h3>
+            <p class="text-sm text-ocean-700 leading-relaxed">${escapeHtml(message)}</p>
+            <div class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+              <button type="button" id="adminConfirmNo" class="px-5 py-2.5 rounded-xl border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-900 text-xs font-extrabold transition">Cancel</button>
+              <button type="button" id="adminConfirmYes" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-md transition">${escapeHtml(confirmLabel)}</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+        const close = () => overlay.remove();
+        overlay.querySelector('#adminConfirmNo').addEventListener('click', close);
+        overlay.addEventListener('click', (ev) => { if (ev.target === overlay) close(); });
+        overlay.querySelector('#adminConfirmYes').addEventListener('click', async () => {
+          close();
+          await onConfirm();
+        });
+      }
+
+      // Notes an employee wrote, across every client (matched by account id, else by name).
+      function getNotesWrittenByEmployee(emp) {
+        const out = [];
+        appState.clients.forEach(cli => {
+          (cli.notes || []).forEach(n => {
+            const mine = n.authorId ? n.authorId === emp.id : (n.author || '') === emp.name;
+            if (mine) out.push({ cli, note: n });
+          });
+        });
+        return out;
+      }
+
+      function renderAdminNoteRow(cli, n, label) {
+        return `
+          <div class="flex items-start justify-between gap-2 bg-white p-2.5 rounded-xl border border-ocean-100 text-xs">
+            <div class="min-w-0">
+              <span class="font-bold text-cyan-800">${escapeHtml(label)} (${escapeHtml(n.date)}):</span>
+              <span class="text-ocean-700 break-words">${escapeHtml(n.text)}</span>
+            </div>
+            <button type="button" data-admin-del-note-cli="${cli.id}" data-admin-del-note-id="${n.id}" class="text-red-600 font-bold hover:underline whitespace-nowrap">Delete Note</button>
+          </div>
+        `;
+      }
+
+      function renderAdminClientNotesBlock(cli) {
+        const notes = cli.notes || [];
+        return `
+          <div class="pt-4 border-t border-ocean-100">
+            <h4 class="font-bold text-xs uppercase text-ocean-700 mb-1">Notes About ${escapeHtml(cli.name)} (${notes.length})</h4>
+            <p class="text-[11px] text-ocean-500 mb-2">Every note an instructor has written under this client's name.</p>
+            ${notes.length === 0
+              ? `<p class="text-xs text-ocean-400">No notes recorded for ${escapeHtml(cli.name)}.</p>`
+              : `<div class="space-y-1.5 max-h-60 overflow-y-auto">${notes.map(n => renderAdminNoteRow(cli, n, n.author || 'Instructor')).join('')}</div>`}
+          </div>
+        `;
+      }
+
+      function renderAdminEmployeeNotesBlock(emp) {
+        const written = getNotesWrittenByEmployee(emp);
+        return `
+          <div class="pt-4 border-t border-ocean-100">
+            <h4 class="font-bold text-xs uppercase text-ocean-700 mb-1">Notes Written by ${escapeHtml(emp.name)} (${written.length})</h4>
+            <p class="text-[11px] text-ocean-500 mb-2">Every client note this instructor has made.</p>
+            ${written.length === 0
+              ? `<p class="text-xs text-ocean-400">${escapeHtml(emp.name)} hasn't written any client notes.</p>`
+              : `<div class="space-y-1.5 max-h-60 overflow-y-auto">${written.map(w => renderAdminNoteRow(w.cli, w.note, 'For ' + w.cli.name)).join('')}</div>`}
+          </div>
+        `;
+      }
+
       async function adminDeleteNote(clientId, noteId) {
         const cli = appState.clients.find(c => c.id === clientId);
         if (!cli) return;
@@ -7523,8 +7602,9 @@
 
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'ml-auto px-3 py-1 rounded-full bg-ocean-50 border border-ocean-200 text-ocean-700 text-[11px] font-extrabold whitespace-nowrap hover:bg-ocean-100';
-          header.classList.add('cursor-pointer');
+          btn.className = 'absolute top-5 right-5 px-3 py-1 rounded-full bg-ocean-50 border border-ocean-200 text-ocean-700 text-[11px] font-extrabold whitespace-nowrap hover:bg-ocean-100';
+          section.classList.add('relative');
+          header.classList.add('cursor-pointer', 'pr-28');
           header.appendChild(btn);
 
           const apply = (open) => {
@@ -7623,6 +7703,8 @@
                     }).join('')}
                   </div>`}
             </div>
+
+            ${renderAdminClientNotesBlock(cli)}
           </div>
         `;
       }
@@ -8000,6 +8082,8 @@
                   </div>
                 </div>
 
+                ${renderAdminEmployeeNotesBlock(selectedEmp)}
+
                 ${pendingApprovals.length > 0 ? `
                   <div class="pt-4 border-t border-ocean-100 space-y-3">
                     <h4 class="font-bold text-xs uppercase text-amber-800">Pending Employee Profile &amp; Bio Approvals (${pendingApprovals.length})</h4>
@@ -8023,34 +8107,6 @@
                 ` : ''}
               </div>
             ` : ''}
-
-            <!-- 5. FIFTH SECTION: SUPERUSER CLIENT NOTES MANAGER -->
-            <div data-admin-collapsible="notes" class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-4">
-              <div>
-                <span class="px-2.5 py-0.5 rounded-lg bg-ocean-100 text-ocean-800 text-[11px] font-extrabold uppercase">Progress Notes</span>
-                <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Superuser Client Notes Manager</h2>
-                <p class="text-xs text-ocean-600">Inspect or delete notes across all clients.</p>
-              </div>
-              <div class="space-y-3 max-h-80 overflow-y-auto">
-                ${appState.clients.map(cli => `
-                  <div class="p-3.5 rounded-2xl bg-ocean-50/70 border border-ocean-100 space-y-2">
-                    <p class="font-bold text-sm text-ocean-950">${escapeHtml(cli.name)} <span class="text-xs font-normal text-ocean-500">(${escapeHtml(cli.level)})</span></p>
-                    ${cli.notes.length === 0
-                      ? `<p class="text-xs text-ocean-400">No notes recorded for ${escapeHtml(cli.name)}.</p>`
-                      : cli.notes.map(n => `
-                        <div class="flex items-start justify-between gap-2 bg-white p-2.5 rounded-xl border border-ocean-100 text-xs">
-                          <div>
-                            <span class="font-bold text-cyan-800">${escapeHtml(n.author)} (${escapeHtml(n.date)}):</span>
-                            <span class="text-ocean-700">${escapeHtml(n.text)}</span>
-                          </div>
-                          <button type="button" data-admin-del-note-cli="${cli.id}" data-admin-del-note-id="${n.id}" class="text-red-600 font-bold hover:underline">Delete</button>
-                        </div>
-                      `).join('')
-                    }
-                  </div>
-                `).join('')}
-              </div>
-            </div>
 
             <!-- 6. SIXTH SECTION: PENDING CLIENT PORTAL REVIEWS -->
             <div data-admin-collapsible="reviews" class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-4">
@@ -8165,19 +8221,41 @@
 
         container.querySelectorAll('[data-toggle-public-view]').forEach(btn => {
           btn.addEventListener('click', () => {
-            toggleInstructorPublicView(btn.getAttribute('data-toggle-public-view'));
+            const empId = btn.getAttribute('data-toggle-public-view');
+            const emp = appState.employees.find(x => x.id === empId);
+            const showing = emp ? emp.publicVisible !== false : true;
+            const nm = emp ? emp.name : 'this instructor';
+            showAdminConfirm(
+              showing
+                ? `${nm} will be hidden from clients, and their schedule can no longer be booked.`
+                : `${nm} will become visible to clients and can be booked.`,
+              showing ? 'Yes, Deactivate' : 'Yes, Activate',
+              () => toggleInstructorPublicView(empId)
+            );
           });
         });
 
         container.querySelectorAll('[data-promote-client-id]').forEach(btn => {
           btn.addEventListener('click', () => {
-            promoteClientToEmployee(btn.getAttribute('data-promote-client-id'));
+            const cid = btn.getAttribute('data-promote-client-id');
+            const cl = appState.clients.find(x => x.id === cid);
+            showAdminConfirm(
+              `${cl ? cl.name : 'This client'} will be promoted to Employee. They start hidden from the public until you activate them.`,
+              'Yes, Promote',
+              () => promoteClientToEmployee(cid)
+            );
           });
         });
 
         container.querySelectorAll('[data-demote-emp-id]').forEach(btn => {
           btn.addEventListener('click', () => {
-            demoteEmployeeToClient(btn.getAttribute('data-demote-emp-id'));
+            const eid = btn.getAttribute('data-demote-emp-id');
+            const em = appState.employees.find(x => x.id === eid);
+            showAdminConfirm(
+              `${em ? em.name : 'This employee'} will be demoted to a Client account and removed from the instructor list.`,
+              'Yes, Demote',
+              () => demoteEmployeeToClient(eid)
+            );
           });
         });
 
@@ -8199,7 +8277,12 @@
 
         container.querySelectorAll('[data-admin-del-bk]').forEach(btn => {
           btn.addEventListener('click', () => {
-            adminDeleteBooking(btn.getAttribute('data-admin-del-bk'));
+            const bid = btn.getAttribute('data-admin-del-bk');
+            showAdminConfirm(
+              'This lesson will be removed and the client will be notified. No credit is returned and the instructor payout is voided.',
+              'Yes, Remove Lesson',
+              () => adminDeleteBooking(bid)
+            );
           });
         });
 
@@ -8264,9 +8347,12 @@
 
         container.querySelectorAll('[data-admin-del-note-id]').forEach(btn => {
           btn.addEventListener('click', () => {
-            adminDeleteNote(
-              btn.getAttribute('data-admin-del-note-cli'),
-              btn.getAttribute('data-admin-del-note-id')
+            const noteCli = btn.getAttribute('data-admin-del-note-cli');
+            const noteId = btn.getAttribute('data-admin-del-note-id');
+            showAdminConfirm(
+              'This note will be permanently deleted. This cannot be undone.',
+              'Yes, Delete Note',
+              () => adminDeleteNote(noteCli, noteId)
             );
           });
         });
