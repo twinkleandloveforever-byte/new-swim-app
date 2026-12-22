@@ -2049,6 +2049,166 @@
         return appState.employees.filter(emp => emp.active && emp.publicVisible !== false);
       }
 
+      // Green pill text: the instructor's approved Specialty, or a plain default.
+      function getEmployeeSpecialty(emp) {
+        const s = String((emp && emp.specialty) || '').trim();
+        return s || 'Swim Instructor';
+      }
+
+      // Homepage "Meet Our Instructors": up to 5 random public instructors, shuffled once per page load
+      // (re-shuffled only if the public roster itself changes, e.g. after the database finishes loading).
+      let homepageInstructorCache = { sig: '', ids: [] };
+      function getHomepageInstructors() {
+        const pool = getPublicVisibleInstructors();
+        const sig = pool.map(e => e.id).sort().join('|');
+        if (homepageInstructorCache.sig !== sig) {
+          const shuffled = pool.slice();
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          homepageInstructorCache = { sig, ids: shuffled.slice(0, 5).map(e => e.id) };
+        }
+        return homepageInstructorCache.ids.map(id => pool.find(e => e.id === id)).filter(Boolean);
+      }
+
+      // Employee / Admin editing of a client's shared swimmer profile (address, age, skill level).
+      async function saveClientProfileAsStaff(clientId, { address, age, skillLevel, competitive }) {
+        const client = appState.clients.find(c => c.id === clientId);
+        if (!client) return false;
+
+        const cleanAddress = (address || '').trim() || `ZIP ${client.zip || '77479'}, TX`;
+        const cleanAge = (age || '').trim() || 'Swimmer';
+        const cleanSkill = SKILL_LEVEL_OPTIONS.includes(skillLevel) ? skillLevel : 'Beginner';
+        const cleanCompetitive = !!competitive;
+        const combinedLevel = formatClientSkillLabel(cleanSkill, cleanCompetitive);
+
+        if (supabaseClient && isUuid(clientId)) {
+          try {
+            const { error } = await supabaseClient.rpc('employee_update_client_profile', {
+              p_client_id: clientId,
+              p_address: cleanAddress,
+              p_age: cleanAge,
+              p_skill_level: cleanSkill,
+              p_is_competitive: cleanCompetitive,
+              p_role_badge: combinedLevel
+            });
+            if (error) {
+              console.warn('Supabase staff client profile save warning:', error);
+              showToast('Could Not Save Profile', 'You can only edit clients who are booked with you. ' + (error.message || ''), 'error');
+              return false;
+            }
+          } catch (err) {
+            console.warn('Supabase staff client profile save warning:', err);
+            showToast('Could Not Save Profile', 'Something went wrong saving this profile. Please try again.', 'error');
+            return false;
+          }
+        }
+
+        client.address = cleanAddress;
+        client.age = cleanAge;
+        client.skillLevel = cleanSkill;
+        client.competitive = cleanCompetitive;
+        client.level = combinedLevel;
+        return true;
+      }
+
+      function renderStaffClientProfileForm(client) {
+        const parsed = parseClientSkillState(client.skillLevel || client.level, client.competitive);
+        return `
+          <form data-staff-client-profile="${escapeHtml(client.id)}" class="bg-ocean-50/70 rounded-2xl p-4 sm:p-5 border border-ocean-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-display font-extrabold text-sm text-ocean-950">Swimmer Profile for ${escapeHtml(client.name)}</h4>
+                <p class="text-[11px] text-ocean-600">Shared with all of this client's instructors. Changes save to their account.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-white border border-ocean-200 text-[11px] font-bold text-ocean-800">
+                Current Level: ${escapeHtml(formatClientSkillLabel(parsed.skillLevel, parsed.competitive))}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-extrabold uppercase text-ocean-800 mb-1">Pool Address</label>
+                <input type="text" name="address" value="${escapeHtml(client.address || '')}" placeholder="e.g., 4218 Sweetwater Blvd, Sugar Land, TX 77479" class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-semibold text-ocean-950 focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-extrabold uppercase text-ocean-800 mb-1">Swimmer Age</label>
+                <input type="text" name="age" value="${escapeHtml(client.age || '')}" placeholder="e.g., 7 or Adult" class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-semibold text-ocean-950 focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-[11px] font-extrabold uppercase text-ocean-800 mb-1">Skill Level</label>
+                <select name="skill" class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-extrabold text-ocean-950 focus:outline-none focus:border-cyan-500">
+                  ${SKILL_LEVEL_OPTIONS.map(opt => `<option value="${opt}" ${parsed.skillLevel === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                </select>
+              </div>
+              <div class="sm:col-span-2 flex items-center h-[34px]">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-extrabold text-ocean-950 bg-white px-3 py-2 rounded-xl border border-ocean-200 w-full justify-center">
+                  <input type="checkbox" name="competitive" ${parsed.competitive ? 'checked' : ''} class="w-4 h-4 accent-cyan-600 rounded" />
+                  <span>Competitive</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-ocean-500">ZIP ${escapeHtml(client.zip || '—')}</span>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 disabled:opacity-60 text-white text-xs font-extrabold shadow transition">
+                Save Swimmer Profile
+              </button>
+            </div>
+          </form>
+        `;
+      }
+
+      function bindStaffClientProfileForms(container) {
+        container.querySelectorAll('form[data-staff-client-profile]').forEach(form => {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const clientId = form.getAttribute('data-staff-client-profile');
+            const btn = form.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = true;
+            const ok = await saveClientProfileAsStaff(clientId, {
+              address: form.elements['address'] ? form.elements['address'].value : '',
+              age: form.elements['age'] ? form.elements['age'].value : '',
+              skillLevel: form.elements['skill'] ? form.elements['skill'].value : 'Beginner',
+              competitive: !!(form.elements['competitive'] && form.elements['competitive'].checked)
+            });
+            if (btn) btn.disabled = false;
+            if (ok) {
+              renderApp();
+              showToast('Client Profile Saved', "Address, age and skill level were updated and are shared with all of this client's instructors.", 'success');
+            }
+          });
+        });
+      }
+
+      // Warning pop-up before an employee cancels a booking.
+      function showEmployeeCancelConfirm(bkId) {
+        const existing = document.getElementById('empCancelConfirmOverlay');
+        if (existing) existing.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'empCancelConfirmOverlay';
+        overlay.className = 'fixed inset-0 z-[300] flex items-center justify-center bg-black/50 px-4';
+        overlay.innerHTML = `
+          <div role="alertdialog" aria-modal="true" aria-labelledby="empCancelConfirmTitle" class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-red-200 space-y-4">
+            <h3 id="empCancelConfirmTitle" class="font-display text-xl font-extrabold text-ocean-950">Are you sure?</h3>
+            <p class="text-sm text-ocean-700 leading-relaxed">The Administrator and Client will be notified, and your payout for the lesson will be voided.</p>
+            <div class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+              <button type="button" id="empCancelConfirmKeep" class="px-5 py-2.5 rounded-xl border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-900 text-xs font-extrabold transition">Keep Booking</button>
+              <button type="button" id="empCancelConfirmYes" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-md transition">Yes, Cancel Booking</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+        const close = () => overlay.remove();
+        overlay.querySelector('#empCancelConfirmKeep').addEventListener('click', close);
+        overlay.addEventListener('click', (ev) => { if (ev.target === overlay) close(); });
+        overlay.querySelector('#empCancelConfirmYes').addEventListener('click', async () => {
+          close();
+          await employeeCancelBooking(bkId);
+        });
+      }
+
       // =========================================================================
       // 1A. TOAST NOTIFICATIONS, HEADER NAVIGATION, LESSON POPOVER & WEATHER
       // =========================================================================
@@ -3317,6 +3477,8 @@
                   bio: row.bio || 'Certified private swim coach serving Sugar Land and surrounding communities.',
                   pendingBio: row.pending_bio || null,
                   pendingAvatar: row.pending_avatar || null,
+                  specialty: row.specialty || '',
+                  pendingSpecialty: row.pending_specialty || null,
                   active: true,
                   publicVisible: row.public_visible !== false,
                   employeeWaiverSigned: !!row.employee_waiver_signed || !!localStorage.getItem(`sws_employee_waiver_signed_${row.id}`),
@@ -3885,7 +4047,7 @@
       // 7. MAIN LANDING PAGE VIEW
       // =========================================================================
       function renderPublicView() {
-        const visibleInstructors = getPublicVisibleInstructors();
+        const visibleInstructors = getHomepageInstructors();
 
         return `
           <!-- HERO SECTION -->
@@ -3934,7 +4096,7 @@
           <!-- ABOUT & CERTIFICATIONS + ZIP COVERAGE CHECKER -->
           <section id="about" class="py-14 md:py-20 bg-white border-b border-ocean-100 w-full">
             <div class="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8">
-              <div class="grid lg:grid-cols-2 gap-8 lg:gap-14 items-center">
+              <div class="grid lg:grid-cols-2 gap-8 lg:gap-14 items-start">
                 <div class="rounded-3xl bg-gradient-to-br from-ocean-50 to-cyan-50 p-6 sm:p-10 border border-ocean-100 shadow-xl">
                   <div class="flex items-center gap-3 mb-5">
                     <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-ocean-600 flex items-center justify-center text-white shadow-md">
@@ -3974,96 +4136,41 @@
                     Founded in Sugar Land, TX, Swim with Sairy brings 1-on-1 coaching directly to your backyard pool or a nearby community pool across Fort Bend and surrounding neighborhoods.
                   </p>
 
-                  <div class="grid sm:grid-cols-3 gap-3 mb-6">
-                    <div class="bg-ocean-50 rounded-2xl p-4 border border-ocean-100 text-center">
+                  <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-ocean-50 rounded-2xl p-5 border border-ocean-100 text-center">
                       <p class="font-display font-extrabold text-base text-ocean-950">Lifeguard</p>
-                      <p class="text-xs font-semibold text-cyan-700 mt-0.5">Certified</p>
                     </div>
-                    <div class="bg-ocean-50 rounded-2xl p-4 border border-ocean-100 text-center">
+                    <div class="bg-ocean-50 rounded-2xl p-5 border border-ocean-100 text-center">
                       <p class="font-display font-extrabold text-base text-ocean-950">CPR/AED</p>
-                      <p class="text-xs font-semibold text-cyan-700 mt-0.5">Certified</p>
                     </div>
-                    <div class="bg-ocean-50 rounded-2xl p-4 border border-ocean-100 text-center">
+                    <div class="bg-ocean-50 rounded-2xl p-5 border border-ocean-100 text-center">
                       <p class="font-display font-extrabold text-base text-ocean-950">Water Safety Instructor</p>
-                      <p class="text-xs font-semibold text-cyan-700 mt-0.5">Certified</p>
                     </div>
-                  </div>
-
-                  <div class="space-y-3">
-                    <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-ocean-50 border border-ocean-100">
-                      <span class="w-10 h-10 rounded-xl bg-cyan-500 text-white flex items-center justify-center flex-shrink-0">
-                        <i data-lucide="heart" class="w-5 h-5"></i>
-                      </span>
-                      <p class="font-semibold text-sm sm:text-base text-ocean-950">We travel directly to YOUR backyard pool</p>
-                    </div>
-                    <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-ocean-50 border border-ocean-100">
-                      <span class="w-10 h-10 rounded-xl bg-ocean-600 text-white flex items-center justify-center flex-shrink-0">
-                        <i data-lucide="waves" class="w-5 h-5"></i>
-                      </span>
-                      <p class="font-semibold text-sm sm:text-base text-ocean-950">No pool? No problem! Lessons also hosted at local community pools near you.</p>
-                    </div>
-                    <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-ocean-50 border border-ocean-100">
-                      <span class="w-10 h-10 rounded-xl bg-teal-500 text-white flex items-center justify-center flex-shrink-0">
-                        <i data-lucide="clock" class="w-5 h-5"></i>
-                      </span>
-                      <p class="font-semibold text-sm sm:text-base text-ocean-950">Flexible scheduling, 7 days a week</p>
+                    <div class="bg-ocean-50 rounded-2xl p-5 border border-ocean-100 text-center">
+                      <p class="font-display font-extrabold text-base text-ocean-950">First Aid</p>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </section>
 
-          <!-- PROGRAMS SECTION -->
-          <section id="services" class="py-14 md:py-20 bg-gradient-to-br from-ocean-50 via-cyan-50/60 to-white border-b border-ocean-100 w-full">
-            <div class="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8">
-              <div class="text-center max-w-4xl mx-auto mb-12">
-                <span class="inline-block px-3.5 py-1 rounded-full bg-cyan-100 text-cyan-800 text-xs font-extrabold uppercase tracking-wider mb-3">
-                  Structured Lesson Tracks
-                </span>
-                <h2 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold text-ocean-950">
-                  Programs for <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-ocean-600">Every Level</span>
-                </h2>
-              </div>
-
-              <div class="grid md:grid-cols-3 gap-6">
-                <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-md border border-ocean-100 flex flex-col justify-between">
-                  <div>
-                    <div class="w-12 h-12 rounded-2xl bg-cyan-100 text-cyan-700 flex items-center justify-center mb-4">
-                      <i data-lucide="heart" class="w-6 h-6"></i>
-                    </div>
-                    <h3 class="font-display text-xl font-extrabold text-ocean-950 mb-2">Beginner &amp; Kids Lessons</h3>
-                    <p class="text-sm text-ocean-700 leading-relaxed mb-4">
-                      Foundational water safety, blowing bubbles, floating confidence, kicking, and early stroke coordination in a supportive 1-on-1 setting.
-                    </p>
-                  </div>
-                  <span class="text-xs font-bold text-cyan-700">Ages 0–12 • Safety &amp; Confidence</span>
+              <div class="grid md:grid-cols-3 gap-3 mt-8 lg:mt-10">
+                <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-ocean-50 border border-ocean-100">
+                  <span class="w-10 h-10 rounded-xl bg-cyan-500 text-white flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="heart" class="w-5 h-5"></i>
+                  </span>
+                  <p class="font-semibold text-sm sm:text-base text-ocean-950">We travel directly to YOUR backyard pool</p>
                 </div>
-
-                <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-md border border-ocean-100 flex flex-col justify-between">
-                  <div>
-                    <div class="w-12 h-12 rounded-2xl bg-ocean-100 text-ocean-700 flex items-center justify-center mb-4">
-                      <i data-lucide="graduation-cap" class="w-6 h-6"></i>
-                    </div>
-                    <h3 class="font-display text-xl font-extrabold text-ocean-950 mb-2">Adult Swim Instruction</h3>
-                    <p class="text-sm text-ocean-700 leading-relaxed mb-4">
-                      Judgment-free coaching for adults learning from scratch, overcoming water anxiety, building endurance, or practicing low-impact fitness.
-                    </p>
-                  </div>
-                  <span class="text-xs font-bold text-ocean-700">Ages 18+ • Calm &amp; Self-Paced</span>
+                <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-ocean-50 border border-ocean-100">
+                  <span class="w-10 h-10 rounded-xl bg-ocean-600 text-white flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="waves" class="w-5 h-5"></i>
+                  </span>
+                  <p class="font-semibold text-sm sm:text-base text-ocean-950">No pool? No problem! Lessons also hosted at local community pools near you.</p>
                 </div>
-
-                <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-md border border-ocean-100 flex flex-col justify-between">
-                  <div>
-                    <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center mb-4">
-                      <i data-lucide="target" class="w-6 h-6"></i>
-                    </div>
-                    <h3 class="font-display text-xl font-extrabold text-ocean-950 mb-2">Skill &amp; Stroke Refinement</h3>
-                    <p class="text-sm text-ocean-700 leading-relaxed mb-4">
-                      Targeted stroke mechanics, rhythmic breathing, flip turns, and conditioning for swimmers preparing for swim team or refining efficiency.
-                    </p>
-                  </div>
-                  <span class="text-xs font-bold text-teal-700">Youth, Teen &amp; Adult • Mechanics</span>
+                <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-ocean-50 border border-ocean-100">
+                  <span class="w-10 h-10 rounded-xl bg-teal-500 text-white flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                  </span>
+                  <p class="font-semibold text-sm sm:text-base text-ocean-950">Flexible scheduling, 7 days a week</p>
                 </div>
               </div>
             </div>
@@ -4102,10 +4209,9 @@
                         <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-1.5">
                           <h3 class="font-display text-xl sm:text-2xl font-extrabold text-ocean-950">${escapeHtml(emp.name)}</h3>
                           <span class="px-3 py-0.5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-bold">
-                            ${escapeHtml(emp.roleBadge)}
+                            ${escapeHtml(getEmployeeSpecialty(emp))}
                           </span>
                         </div>
-                        <p class="text-xs font-bold text-ocean-600 mb-2.5">${escapeHtml(emp.certifications)} • ${escapeHtml(emp.locationLabel)}</p>
                         <p class="text-sm text-ocean-700 leading-relaxed">
                           ${escapeHtml(emp.bio)}
                         </p>
@@ -4327,7 +4433,8 @@
           return (
             emp.name.toLowerCase().includes(searchQ) ||
             (emp.bio || '').toLowerCase().includes(searchQ) ||
-            (emp.roleBadge || '').toLowerCase().includes(searchQ)
+            (emp.roleBadge || '').toLowerCase().includes(searchQ) ||
+            getEmployeeSpecialty(emp).toLowerCase().includes(searchQ)
           );
         });
 
@@ -4803,7 +4910,7 @@
                                   : `<span class="px-2 py-0.5 rounded-full bg-ocean-50 text-ocean-600 text-[10px] font-bold flex-shrink-0">Select</span>`
                                 }
                               </div>
-                              <p class="text-xs font-bold text-cyan-700 break-words mt-0.5">${escapeHtml(emp.roleBadge)}</p>
+                              <p class="text-xs font-bold text-cyan-700 break-words mt-0.5">${escapeHtml(getEmployeeSpecialty(emp))}</p>
                               <p class="text-[11px] text-ocean-500 break-words mt-0.5">ZIP ${escapeHtml(emp.zip || '77479')} • ~${minsAway} min drive</p>
                             </div>
                           </div>
@@ -6124,20 +6231,7 @@
 
                           ${isExpanded ? `
                             <div class="px-4 pb-5 pt-2 border-t border-ocean-100 space-y-4">
-                              <div class="grid sm:grid-cols-3 gap-3 bg-white p-3.5 rounded-xl border border-ocean-100 text-xs">
-                                <div>
-                                  <span class="text-ocean-400 font-bold uppercase block">Address</span>
-                                  <span class="font-semibold text-ocean-950">${escapeHtml(client ? client.address : 'Sugar Land, TX')}</span>
-                                </div>
-                                <div>
-                                  <span class="text-ocean-400 font-bold uppercase block">Swimmer Age</span>
-                                  <span class="font-semibold text-ocean-950">${escapeHtml(client ? client.age : 'Swimmer')}</span>
-                                </div>
-                                <div>
-                                  <span class="text-ocean-400 font-bold uppercase block">Skill Level</span>
-                                  <span class="font-semibold text-ocean-950">${escapeHtml(clientSkillDisplay)}</span>
-                                </div>
-                              </div>
+                              ${client && client.id === bk.clientId ? renderStaffClientProfileForm(client) : '<p class="text-xs text-ocean-500">Client profile unavailable.</p>'}
 
                               ${client ? `
                                 <div class="bg-white p-4 rounded-xl border border-ocean-100 space-y-3">
@@ -6201,6 +6295,11 @@
                     </div>
 
                     <div>
+                      <label class="block text-xs font-bold uppercase text-ocean-800 mb-1">Specialty (shown on your card, max 40 characters)</label>
+                      <input type="text" id="empSpecialtyInput" maxlength="40" value="${escapeHtml(emp.pendingSpecialty || emp.specialty || '')}" placeholder="e.g., Infant &amp; Toddler Water Safety" class="w-full px-3.5 py-2.5 rounded-xl border border-ocean-200 text-xs" />
+                    </div>
+
+                    <div>
                       <div class="flex justify-between text-xs font-bold uppercase text-ocean-800 mb-1">
                         <span>Instructor Bio</span>
                         <span id="bioCharCount" class="text-cyan-700">${(emp.pendingBio || emp.bio).length} / 250</span>
@@ -6208,7 +6307,7 @@
                       <textarea id="empBioInput" maxlength="250" rows="4" class="w-full px-3.5 py-2.5 rounded-xl border border-ocean-200 text-xs leading-relaxed">${escapeHtml(emp.pendingBio || emp.bio)}</textarea>
                     </div>
 
-                    ${(emp.pendingBio || emp.pendingAvatar) ? `
+                    ${(emp.pendingBio || emp.pendingAvatar || emp.pendingSpecialty) ? `
                       <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold">
                         ⏳ Pending Owner Approval: Your updated bio/photo is awaiting review.
                       </div>
@@ -6291,8 +6390,10 @@
         });
 
         container.querySelectorAll('[data-emp-cancel-bk]').forEach(btn => {
-          btn.addEventListener('click', () => employeeCancelBooking(btn.getAttribute('data-emp-cancel-bk')));
+          btn.addEventListener('click', () => showEmployeeCancelConfirm(btn.getAttribute('data-emp-cancel-bk')));
         });
+
+        bindStaffClientProfileForms(container);
 
         const fileInput = container.querySelector('#empAvatarFileInput');
         if (fileInput) {
@@ -6700,9 +6801,12 @@
         if (!emp) return;
         const pendingBio = document.getElementById('empBioInput').value.trim().slice(0, 250);
         const pendingAvatar = document.getElementById('empAvatarInput').value.trim();
+        const specInput = document.getElementById('empSpecialtyInput');
+        const pendingSpecialty = specInput ? (specInput.value.trim().slice(0, 40) || null) : null;
 
         emp.pendingBio = pendingBio;
         emp.pendingAvatar = pendingAvatar;
+        emp.pendingSpecialty = pendingSpecialty;
 
         if (supabaseClient && isUuid(emp.id)) {
           try {
@@ -6711,6 +6815,7 @@
               .update({
                 pending_bio: pendingBio,
                 pending_avatar: pendingAvatar,
+                pending_specialty: pendingSpecialty,
                 updated_at: new Date().toISOString()
               })
               .eq('id', emp.id);
@@ -6720,7 +6825,7 @@
         }
 
         renderApp();
-        showToast('Sent to Owner for Approval', 'Your updated bio and photo have been saved and queued in the Admin Portal.', 'info');
+        showToast('Sent to Owner for Approval', 'Your updated bio, photo and specialty have been saved and queued in the Admin Portal.', 'info');
       }
 
       // =========================================================================
@@ -7536,8 +7641,10 @@
         if (!emp) return;
         if (emp.pendingBio) emp.bio = emp.pendingBio;
         if (emp.pendingAvatar) emp.avatar = emp.pendingAvatar;
+        if (emp.pendingSpecialty) emp.specialty = emp.pendingSpecialty;
         emp.pendingBio = null;
         emp.pendingAvatar = null;
+        emp.pendingSpecialty = null;
 
         if (supabaseClient && isUuid(emp.id)) {
           try {
@@ -7546,8 +7653,10 @@
               .update({
                 bio: emp.bio,
                 avatar_url: emp.avatar,
+                specialty: emp.specialty || null,
                 pending_bio: null,
                 pending_avatar: null,
+                pending_specialty: null,
                 updated_at: new Date().toISOString()
               })
               .eq('id', emp.id);
@@ -7565,6 +7674,7 @@
         if (!emp) return;
         emp.pendingBio = null;
         emp.pendingAvatar = null;
+        emp.pendingSpecialty = null;
 
         if (supabaseClient && isUuid(emp.id)) {
           try {
@@ -7573,6 +7683,7 @@
               .update({
                 pending_bio: null,
                 pending_avatar: null,
+                pending_specialty: null,
                 updated_at: new Date().toISOString()
               })
               .eq('id', emp.id);
@@ -7594,6 +7705,8 @@
         emp.locationLabel = document.getElementById('adminEmpLoc').value.trim();
         emp.avatar = document.getElementById('adminEmpAvatar').value.trim();
         emp.bio = document.getElementById('adminEmpBio').value.trim().slice(0, 250);
+        const adminSpecInput = document.getElementById('adminEmpSpecialty');
+        if (adminSpecInput) emp.specialty = adminSpecInput.value.trim().slice(0, 40);
 
         if (supabaseClient && isUuid(emp.id)) {
           try {
@@ -7604,6 +7717,7 @@
                 location_label: emp.locationLabel,
                 avatar_url: emp.avatar,
                 bio: emp.bio,
+                specialty: emp.specialty || null,
                 updated_at: new Date().toISOString()
               })
               .eq('id', emp.id);
@@ -7719,12 +7833,7 @@
               </button>
             </div>
 
-            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs bg-ocean-50/60 border border-ocean-100 rounded-2xl p-4">
-              <div><span class="text-ocean-400 font-bold uppercase block">Pool Address</span><span class="font-semibold text-ocean-950">${escapeHtml(cli.address || '—')}</span></div>
-              <div><span class="text-ocean-400 font-bold uppercase block">Swimmer Age</span><span class="font-semibold text-ocean-950">${escapeHtml(cli.age || '—')}</span></div>
-              <div><span class="text-ocean-400 font-bold uppercase block">Skill Level</span><span class="font-semibold text-ocean-950">${escapeHtml(skillLabel)}</span></div>
-              <div><span class="text-ocean-400 font-bold uppercase block">ZIP</span><span class="font-semibold text-ocean-950">${escapeHtml(cli.zip || '—')}</span></div>
-            </div>
+            ${renderStaffClientProfileForm(cli)}
 
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -7782,7 +7891,7 @@
 
         const activeEmployees = appState.employees.filter(e => e.active);
         const selectedEmp = activeEmployees.find(e => e.id === appState.selectedAdminEmployeeId) || activeEmployees[0] || appState.employees[0];
-        const pendingApprovals = activeEmployees.filter(e => e.pendingBio || e.pendingAvatar);
+        const pendingApprovals = activeEmployees.filter(e => e.pendingBio || e.pendingAvatar || e.pendingSpecialty);
         const pendingHoursApprovals = activeEmployees.filter(e => e.pendingDaySchedules);
         const adminTargetClient = (appState.adminSuperuserTarget && appState.adminSuperuserTarget.type === 'client')
           ? (appState.clients.find(c => c.id === appState.adminSuperuserTarget.id) || null)
@@ -8124,6 +8233,10 @@
                     </div>
                   </div>
                   <div>
+                    <label class="font-bold uppercase text-ocean-700 block mb-1">Specialty (40 chars max)</label>
+                    <input type="text" id="adminEmpSpecialty" maxlength="40" value="${escapeHtml(selectedEmp.specialty || '')}" placeholder="Swim Instructor" class="w-full px-3 py-2 rounded-xl border border-ocean-200" />
+                  </div>
+                  <div>
                     <label class="font-bold uppercase text-ocean-700 block mb-1">Avatar URL</label>
                     <input type="url" id="adminEmpAvatar" value="${escapeHtml(selectedEmp.avatar)}" class="w-full px-3 py-2 rounded-xl border border-ocean-200" />
                   </div>
@@ -8155,6 +8268,7 @@
                           <div>
                             <p class="font-bold text-sm text-ocean-950">${escapeHtml(emp.name)}</p>
                             <p class="text-xs text-ocean-700 mt-1"><strong>Requested Bio:</strong> "${escapeHtml(emp.pendingBio || emp.bio)}"</p>
+                            ${emp.pendingSpecialty ? `<p class="text-xs text-ocean-700 mt-1"><strong>Requested Specialty:</strong> "${escapeHtml(emp.pendingSpecialty)}"</p>` : ''}
                             ${emp.pendingAvatar ? `<p class="text-[11px] text-cyan-700 mt-1 truncate"><strong>New Photo:</strong> ${escapeHtml(emp.pendingAvatar)}</p>` : ''}
                           </div>
                           <div class="flex justify-end gap-2">
@@ -8290,6 +8404,8 @@
       }
 
       function bindAdminPortalEvents(container) {
+        bindStaffClientProfileForms(container);
+
         const dirSearchInput = container.querySelector('#adminAccountDirectorySearchInput');
         if (dirSearchInput) {
           dirSearchInput.addEventListener('input', (e) => {
