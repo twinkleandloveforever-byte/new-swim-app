@@ -136,6 +136,41 @@
       to { transform: translateX(0); opacity: 1; }
     }
     .toast-enter { animation: slideInRight 0.28s ease-out forwards; }
+
+    /* Subtle light-to-dark depth on solid purple buttons */
+    button.bg-ocean-500,
+    a.bg-ocean-500,
+    span.bg-ocean-500.text-white,
+    button.bg-ocean-600,
+    a.bg-ocean-600,
+    span.bg-ocean-600.text-white,
+    button.bg-ocean-700,
+    a.bg-ocean-700,
+    span.bg-ocean-700.text-white,
+    button.bg-ocean-800,
+    a.bg-ocean-800,
+    span.bg-ocean-800.text-white,
+    button.bg-ocean-900,
+    a.bg-ocean-900,
+    span.bg-ocean-900.text-white,
+    button.bg-ocean-950,
+    a.bg-ocean-950,
+    span.bg-ocean-950.text-white {
+      background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(0, 0, 0, 0.13));
+    }
+
+    /* Homepage hero: sized by screen height so the call to action shows without scrolling */
+    .hero-logo {
+      width: auto;
+      max-width: 100%;
+      height: clamp(72px, 34vh, 340px);
+      height: clamp(72px, 34svh, 340px);
+    }
+    .hero-title { font-size: clamp(1.5rem, min(7.4vw, 6vh), 3.5rem); }
+    .hero-cta { min-height: clamp(52px, 10vh, 88px); }
+    @media (max-height: 500px) {
+      .hero-pill { display: none; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-ocean-950 antialiased selection:bg-cyan-200 selection:text-ocean-950 overflow-x-hidden max-w-full">
@@ -2375,9 +2410,6 @@
 
         const user = appState.currentUser;
 
-        // Only the public link row scrolls; scrolling would clip the help tooltip.
-        if (nav) nav.classList.toggle('overflow-x-auto', !user);
-
         if (nav && !user) {
           const sectionLinks = [
             { section: 'home', label: 'Home' },
@@ -2387,11 +2419,35 @@
             { section: 'reviews', label: 'Reviews' },
             { section: 'collage', label: 'Moments' }
           ];
-          nav.innerHTML = sectionLinks.map(link => `
-            <button type="button" data-scroll-section="${link.section}" class="whitespace-nowrap px-2 2xl:px-4 py-1.5 rounded-xl text-xs 2xl:text-sm font-extrabold text-ocean-800 hover:text-ocean-950 hover:bg-ocean-50 transition">
+          const linkHtml = (link, extra) => `
+            <button type="button" data-scroll-section="${link.section}" class="whitespace-nowrap rounded-xl font-extrabold text-ocean-700 hover:text-ocean-950 hover:bg-ocean-50 transition ${extra}">
               ${link.label}
             </button>
-          `).join('');
+          `;
+          nav.innerHTML = `
+            <div class="hidden md:flex items-center gap-0.5 lg:gap-1">
+              ${sectionLinks.map(link => linkHtml(link, 'px-2 2xl:px-4 py-1.5 text-xs 2xl:text-sm')).join('')}
+            </div>
+            <div class="relative md:hidden">
+              <button type="button" id="mobileMenuBtn" aria-haspopup="true" aria-expanded="false" class="flex items-center gap-1.5 px-3 py-2 rounded-full border border-ocean-200 bg-white text-ocean-900 text-xs font-extrabold">
+                <span aria-hidden="true">☰</span> Menu
+              </button>
+              <div id="mobileMenu" class="hidden absolute left-1/2 -translate-x-1/2 top-full mt-2 w-44 bg-white rounded-2xl shadow-2xl border border-ocean-200 p-2 z-[70]">
+                ${sectionLinks.map(link => linkHtml(link, 'block w-full text-left px-3 py-2.5 text-sm')).join('')}
+              </div>
+            </div>
+          `;
+          const menuBtn = nav.querySelector('#mobileMenuBtn');
+          const menu = nav.querySelector('#mobileMenu');
+          const setMenu = open => {
+            menu.classList.toggle('hidden', !open);
+            menuBtn.setAttribute('aria-expanded', String(open));
+          };
+          menuBtn.addEventListener('click', () => setMenu(menu.classList.contains('hidden')));
+          menuBtn.parentElement.addEventListener('focusout', ev => {
+            if (ev.relatedTarget && !menuBtn.parentElement.contains(ev.relatedTarget)) setMenu(false);
+          });
+          menu.addEventListener('click', () => setMenu(false));
           nav.querySelectorAll('[data-scroll-section]').forEach(btn => {
             btn.addEventListener('click', () => scrollToHomeSection(btn.getAttribute('data-scroll-section')));
           });
@@ -3844,38 +3900,34 @@
 
         return `
           <!-- HERO SECTION -->
-          <section id="home" class="relative bg-gradient-to-br from-ocean-50 via-cyan-50 to-white py-12 md:py-20 overflow-hidden border-b border-ocean-100 w-full">
+          <section id="home" class="relative bg-gradient-to-br from-ocean-50 via-cyan-50 to-white pt-3 sm:pt-4 pb-8 md:pb-12 overflow-hidden border-b border-ocean-100 w-full">
             <div class="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8">
-              <div class="text-center w-full max-w-6xl mx-auto">
-                <div class="inline-flex items-center gap-2 bg-cyan-100 text-cyan-800 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold mb-5">
+              <div class="text-center w-full max-w-4xl mx-auto">
+                <div class="hero-pill inline-flex items-center gap-2 bg-cyan-100 text-cyan-800 px-4 py-1 rounded-full text-xs sm:text-sm font-bold mb-2">
                   <i data-lucide="map-pin" class="w-4 h-4"></i> Based in Sugar Land, Texas
                 </div>
 
-                <h1 class="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold text-ocean-800 tracking-tight leading-tight mb-7">
-                  Private Swim Lessons
-                  <span class="block text-teal-600 mt-1">
-                    In Your Own Pool
-                  </span>
-           
-                    <img
-                      src="https://i.postimg.cc/bJTyk4J9/good-not-ai-logo-Photoroom.png"
-                      alt="Sunlit backyard swimming pool in Sugar Land, Texas"
-                        class="w-45 h-auto object-contain block mx-auto"
-                    />
-                  </div>
-                </div>
+                <img
+                  src="https://i.postimg.cc/bJTyk4J9/good-not-ai-logo-Photoroom.png"
+                  alt="Swim with Stars logo"
+                  width="1280"
+                  height="756"
+                  class="hero-logo block mx-auto object-contain"
+                />
 
-                <p class="text-base sm:text-lg md:text-xl text-ocean-800 max-w-2xl mx-auto mb-8 leading-relaxed">
+                <h1 class="hero-title font-display font-extrabold text-ocean-800 tracking-tight leading-tight mt-2 mb-3">
+                  Private Swim Lessons
+                  <span class="block text-teal-600">In Your Own Pool</span>
+                </h1>
+
+                <button type="button" id="heroGetStartedBtn" class="hero-cta w-full max-w-3xl mx-auto px-4 rounded-2xl bg-ocean-600 hover:bg-ocean-800 text-white font-extrabold text-lg sm:text-2xl shadow-xl shadow-ocean-800/25 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
+                  <span>Get Started — Create Account</span>
+                  <i data-lucide="arrow-right" class="w-6 h-6 flex-shrink-0"></i>
+                </button>
+
+                <p class="text-sm sm:text-lg text-ocean-800 max-w-2xl mx-auto mt-4 leading-relaxed">
                   Professional, individualized swim lessons brought directly to your home or local community pool.
                 </p>
-
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-                  <button type="button" id="heroGetStartedBtn" class="px-8 py-6 rounded-2xl bg-ocean-600 hover:bg-ocean-800 text-white font-extrabold text-base sm:text-xl shadow-xl shadow-ocean-800/25 transition transform hover:-translate-y-0.5 flex items-center gap-2.5">
-                    <span>Get Started — Create Account</span>
-                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
-                  </button>
-
-                </div>
               </div>
             </div>
           </section>
@@ -4176,9 +4228,11 @@
           }
         } else {
           out.innerHTML = `
-            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-              <p class="font-bold text-amber-900 text-sm">Not in our mobile travel radius yet (${escapeHtml(val)})</p>
-              <p class="text-xs text-amber-800 mt-0.5">We can still host your lessons at our local Sugar Land pool! Create an account or call 346-326-3650 to get scheduled.</p>
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-1.5">
+              <p class="font-bold text-amber-900 text-base">Not in your area yet</p>
+              <p class="text-sm text-amber-800">Zip code ${escapeHtml(val)} isn't in our primary travel range, but we are expanding rapidly!</p>
+              <p class="text-sm text-amber-800">Give us a call, and we may be able to accommodate!</p>
+              <a href="tel:3463263650" class="inline-block mt-1 px-4 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-800 text-white text-sm font-bold">Call 346-326-3650</a>
             </div>
           `;
         }
