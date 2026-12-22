@@ -146,27 +146,23 @@
   <!-- TOP STICKY HEADER -->
   <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-ocean-100 shadow-sm w-full overflow-x-clip">
     <div class="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap items-center justify-between min-h-[4.25rem] py-2 gap-2 xl:grid xl:grid-cols-[1fr_auto_1fr]">
+      <div class="flex flex-nowrap items-center justify-between min-h-[4.25rem] py-2 gap-2 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <!-- Brand Logo -->
-        <a href="#public" data-action="navigate-public" class="flex items-center gap-2.5 group xl:justify-self-start">
+        <a href="#public" data-action="navigate-public" class="flex items-center gap-2.5 group flex-shrink-0 lg:justify-self-start">
           <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 to-ocean-600 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
             <i data-lucide="waves" class="w-5 h-5"></i>
           </div>
-          <div>
+          <div class="hidden md:block">
             <span class="font-display font-extrabold text-lg tracking-tight text-ocean-950 block leading-none">Swim with Sairy</span>
             <span class="text-[11px] font-medium text-ocean-600">Sugar Land &amp; Surrounding Areas</span>
           </div>
         </a>
 
         <!-- Role-Enforced Navigation Bar -->
-        <nav id="mainHeaderNav" class="order-last w-full xl:order-none xl:w-auto xl:justify-self-center flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 bg-ocean-50/90 p-1 sm:p-1.5 rounded-2xl border border-ocean-100 max-w-full"></nav>
+        <nav id="mainHeaderNav" aria-label="Main" class="flex-1 min-w-0 lg:flex-none lg:justify-self-center flex flex-nowrap items-center [justify-content:safe_center] gap-0.5 sm:gap-1"></nav>
 
-        <!-- Right Side: Buy Classes CTA + Sticky Lesson Package Counter w/ Hover/Tap Breakdown Popover + Account Menu -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 max-w-full xl:justify-self-end xl:justify-end">
-          <button type="button" id="headerBuyClassesBtn" class="hidden items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white text-[11px] sm:text-xs font-extrabold shadow-sm transition">
-            <span>+ Buy Classes</span>
-          </button>
-
+        <!-- Right Side: Sticky Lesson Package Counter w/ Hover/Tap Breakdown Popover + Account Menu -->
+        <div class="flex flex-nowrap items-center gap-2 sm:gap-2.5 flex-shrink-0 lg:justify-self-end lg:justify-end">
           <!-- Lessons Left Badge + Hover/Tap Breakdown Popover -->
           <div id="stickyLessonBadgeWrapper" class="relative hidden">
             <button
@@ -174,10 +170,10 @@
               id="stickyLessonBadge"
               aria-expanded="false"
               aria-haspopup="true"
-              class="flex items-center gap-1.5 sm:gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-3 sm:px-3.5 py-1.5 rounded-full shadow-md text-[11px] sm:text-sm font-bold transition cursor-pointer"
+              class="flex items-center gap-1.5 sm:gap-2 bg-ocean-600 hover:bg-ocean-700 text-white px-3 sm:px-3.5 py-1.5 rounded-full shadow-md text-[11px] sm:text-sm font-bold transition cursor-pointer"
             >
-              <span>Lessons Left:</span>
-              <span id="headerLessonsCount" class="bg-white text-emerald-700 px-2 py-0.5 rounded-full font-extrabold">0</span>
+              <span class="hidden sm:inline">Lessons Left:</span>
+              <span id="headerLessonsCount" class="bg-white text-ocean-700 px-2 py-0.5 rounded-full font-extrabold">0</span>
             </button>
 
             <div
@@ -195,7 +191,7 @@
 
           <div class="relative">
             <button type="button" id="accountHeaderBtn" class="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-full border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-950 text-[11px] sm:text-sm font-semibold shadow-sm transition-all max-w-full">
-              <span id="accountBtnLabel" class="truncate max-w-[160px] sm:max-w-none">Account</span>
+              <span id="accountBtnLabel" class="truncate max-w-[72px] sm:max-w-[160px]">Account</span>
               <i data-lucide="chevron-down" class="w-4 h-4 text-ocean-600 flex-shrink-0"></i>
             </button>
             <div id="accountDropdown" class="hidden absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-ocean-100 py-2 z-50">
@@ -260,7 +256,7 @@
           </div>
         </div>
 
-        <button type="submit" id="authSubmitBtn" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white font-bold rounded-xl shadow-lg transition-all text-sm">
+        <button type="submit" id="authSubmitBtn" class="w-full py-3 bg-ocean-600 hover:bg-ocean-700 text-white font-bold rounded-xl shadow-lg transition-all text-sm">
           Create Account &amp; View Schedule
         </button>
       </form>
@@ -359,7 +355,7 @@
           <button type="button" id="cancelDemoPaymentBtn" class="flex-1 py-2.5 rounded-xl border border-ocean-200 text-ocean-700 font-bold text-xs hover:bg-ocean-50">
             Back
           </button>
-          <button type="submit" id="confirmDemoPaymentBtn" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-xs shadow-lg">
+          <button type="submit" id="confirmDemoPaymentBtn" class="flex-1 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white font-extrabold text-xs shadow-lg">
             Complete Payment
           </button>
         </div>
@@ -485,7 +481,7 @@
         <button type="button" id="cancelBookNowModalBtn" class="flex-1 py-3 rounded-xl border border-ocean-200 text-ocean-700 font-bold text-sm hover:bg-ocean-50 transition">
           Cancel
         </button>
-        <button type="button" id="confirmBookNowBtn" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-sm shadow-lg transition">
+        <button type="button" id="confirmBookNowBtn" class="flex-1 py-3 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white font-extrabold text-sm shadow-lg transition">
           Confirm &amp; Book Now
         </button>
       </div>
@@ -723,7 +719,7 @@
         <button type="button" id="cancelWorkingHoursModalBtn" class="px-5 py-2.5 rounded-xl border border-ocean-200 text-ocean-700 text-xs font-bold hover:bg-ocean-50">
           Cancel
         </button>
-        <button type="button" id="whModalSaveBtn" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white text-xs font-extrabold shadow-lg">
+        <button type="button" id="whModalSaveBtn" class="px-6 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-extrabold shadow-lg">
           Save Working Hours
         </button>
       </div>
@@ -2167,7 +2163,7 @@
 
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] text-ocean-500">ZIP ${escapeHtml(client.zip || '—')}</span>
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 disabled:opacity-60 text-white text-xs font-extrabold shadow transition">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 disabled:opacity-60 text-white text-xs font-extrabold shadow transition">
                 Save Swimmer Profile
               </button>
             </div>
@@ -2322,7 +2318,7 @@
 
         if (breakdown.length === 0) {
           listEl.innerHTML = `
-            <p class="text-[11px] text-ocean-500 py-1">No lesson credits remaining. Click <strong>+ Buy Classes</strong> to add a pack.</p>
+            <p class="text-[11px] text-ocean-500 py-1">No lesson credits remaining. Open the account menu and choose <strong>Buy Lesson Packages</strong> to add a pack.</p>
           `;
         } else {
           listEl.innerHTML = breakdown.map(item => `
@@ -2380,6 +2376,9 @@
 
         const user = appState.currentUser;
 
+        // Only the public link row scrolls; scrolling would clip the help tooltip.
+        if (nav) nav.classList.toggle('overflow-x-auto', !user);
+
         if (nav && !user) {
           const sectionLinks = [
             { section: 'home', label: 'Home' },
@@ -2390,7 +2389,7 @@
             { section: 'collage', label: 'Moments' }
           ];
           nav.innerHTML = sectionLinks.map(link => `
-            <button type="button" data-scroll-section="${link.section}" class="px-2.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-ocean-700 hover:text-ocean-950 hover:bg-white transition">
+            <button type="button" data-scroll-section="${link.section}" class="whitespace-nowrap px-2 2xl:px-4 py-1.5 rounded-xl text-xs 2xl:text-sm font-extrabold text-ocean-700 hover:text-ocean-950 hover:bg-ocean-50 transition">
               ${link.label}
             </button>
           `).join('');
@@ -2408,13 +2407,13 @@
             <button
               type="button"
               data-nav-target="${escapeHtml(user.role)}"
-              class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${active ? 'bg-white text-ocean-950 shadow-sm' : 'text-ocean-700 hover:text-ocean-950 hover:bg-white/60'}"
+              class="whitespace-nowrap px-2 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${active ? 'bg-white text-ocean-950 shadow-sm' : 'text-ocean-700 hover:text-ocean-950 hover:bg-white/60'}"
             >
               ${escapeHtml(roleLabelMap[user.role] || 'Portal')}
             </button>
-            <div class="relative group">
+            <div class="sm:relative group flex-shrink-0">
               <button type="button" id="headerHelpBtn" aria-label="Help" aria-describedby="headerHelpTooltip" class="w-8 h-8 rounded-full bg-white border border-ocean-200 text-ocean-700 hover:text-ocean-950 hover:border-cyan-400 text-sm font-extrabold shadow-sm cursor-help">?</button>
-              <div id="headerHelpTooltip" role="tooltip" class="hidden group-hover:block group-focus-within:block absolute left-1/2 -translate-x-1/2 top-full pt-2 w-72 max-w-[80vw] z-[70]">
+              <div id="headerHelpTooltip" role="tooltip" class="hidden group-hover:block group-focus-within:block absolute right-2 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 top-full sm:pt-2 w-72 max-w-[calc(100vw-1rem)] z-[70]">
                 <div class="bg-white rounded-2xl shadow-2xl border border-ocean-200 p-3.5 text-left space-y-1.5 text-xs">
                   <p class="text-ocean-800 leading-relaxed">Please contact the Administrator if you have any questions or run into bugs.</p>
                   <p class="font-bold"><a href="mailto:swimwithsairy@gmail.com" class="text-cyan-700 hover:underline break-all">swimwithsairy@gmail.com</a></p>
@@ -3760,7 +3759,7 @@
                 <button
                   type="button"
                   data-select-pkg-classes="${tier.classes}"
-                  class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white font-extrabold text-xs shadow transition"
+                  class="w-full py-2.5 px-3 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white font-extrabold text-xs shadow transition"
                 >
                   Select ${tier.classes} ${tier.classes === 1 ? 'Class' : 'Classes'}
                 </button>
@@ -3855,7 +3854,7 @@
 
                 <h1 class="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold text-ocean-950 tracking-tight leading-tight mb-7">
                   Private Swim Lessons —
-                  <span class="block text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-ocean-600 mt-1">
+                  <span class="block text-teal-600 mt-1">
                     In Your Own Pool
                   </span>
                 </h1>
@@ -3875,7 +3874,7 @@
                 </p>
 
                 <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-                  <button type="button" id="heroGetStartedBtn" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white font-extrabold text-base sm:text-lg shadow-xl shadow-cyan-500/25 transition transform hover:-translate-y-0.5 flex items-center gap-2.5">
+                  <button type="button" id="heroGetStartedBtn" class="px-8 py-4 rounded-2xl bg-ocean-600 hover:bg-ocean-700 text-white font-extrabold text-base sm:text-lg shadow-xl shadow-ocean-500/25 transition transform hover:-translate-y-0.5 flex items-center gap-2.5">
                     <span>Get Started — Create Account</span>
                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                   </button>
@@ -3906,7 +3905,7 @@
                   <form id="publicZipForm" class="space-y-4">
                     <div class="flex flex-col sm:flex-row gap-2">
                       <input type="text" id="publicZipInput" maxlength="5" placeholder="e.g. 77478 or 77469" class="w-full sm:flex-1 min-w-0 px-4 py-3.5 rounded-2xl border-2 border-ocean-200 bg-white text-ocean-950 text-base sm:text-lg font-bold focus:outline-none focus:border-cyan-500" />
-                      <button type="submit" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white font-bold shadow-lg transition">
+                      <button type="submit" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-ocean-600 hover:bg-ocean-700 text-white font-bold shadow-lg transition">
                         Check
                       </button>
                     </div>
@@ -3925,7 +3924,7 @@
                     About Swim with Sairy
                   </span>
                   <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-950 mb-4">
-                    Certified Instruction <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-ocean-600">Built Around Safety</span>
+                    Certified Instruction <span class="text-teal-600">Built Around Safety</span>
                   </h2>
                   <p class="text-ocean-700 text-base sm:text-lg leading-relaxed mb-6">
                     Founded in Sugar Land, TX, Swim with Sairy brings 1-on-1 coaching directly to your backyard pool or a nearby community pool across Fort Bend and surrounding neighborhoods.
@@ -3962,7 +3961,7 @@
                   Certified Coaching Roster
                 </span>
                 <h2 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold text-ocean-950">
-                  Meet Our <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-ocean-600">Instructors</span>
+                  Meet Our <span class="text-teal-600">Instructors</span>
                 </h2>
               </div>
 
@@ -3999,7 +3998,7 @@
                         <button
                           type="button"
                           data-book-instructor="${emp.id}"
-                          class="w-full md:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white font-bold text-sm shadow-md hover:shadow-lg transition whitespace-nowrap"
+                          class="w-full md:w-auto px-6 py-3.5 rounded-2xl bg-ocean-600 hover:bg-ocean-700 text-white font-bold text-sm shadow-md hover:shadow-lg transition whitespace-nowrap"
                         >
                           Book with ${escapeHtml(emp.name)}
                         </button>
@@ -4015,7 +4014,7 @@
           <section id="faq" class="py-14 md:py-20 bg-white border-b border-ocean-100 w-full">
             <div class="w-full max-w-3xl mx-auto px-3 sm:px-6">
               <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-950 text-center mb-8">
-                Frequently Asked <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-ocean-600">Questions</span>
+                Frequently Asked <span class="text-teal-600">Questions</span>
               </h2>
               <div class="space-y-3">
                 ${HOMEPAGE_FAQS.map((item, i) => {
@@ -4088,7 +4087,7 @@
                   Life in the Water
                 </span>
                 <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-950">
-                  Moments from the <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-ocean-600">Pool Deck</span>
+                  Moments from the <span class="text-teal-600">Pool Deck</span>
                 </h2>
               </div>
 
@@ -4430,7 +4429,7 @@
                   <div class="flex justify-end">
                     <button
                       type="submit"
-                      class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white text-xs font-extrabold shadow transition"
+                      class="px-5 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-extrabold shadow transition"
                     >
                       Save Swimmer Profile
                     </button>
@@ -4778,8 +4777,8 @@
                     id="openBookNowModalBtn"
                     class="w-full sm:w-auto px-7 py-3.5 rounded-2xl font-extrabold text-sm sm:text-base shadow-xl ring-4 transition transform hover:-translate-y-0.5 ${
                       clientLessonsLeft === 0
-                        ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white ring-amber-400/35'
-                        : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 hover:from-emerald-600 hover:to-cyan-700 text-white ring-emerald-400/35'
+                        ? 'bg-ocean-600 hover:bg-ocean-700 text-white ring-ocean-400/35'
+                        : 'bg-ocean-600 hover:bg-ocean-700 text-white ring-ocean-400/35'
                     }"
                   >
                     ${escapeHtml(bookNowLabel)}
@@ -4963,7 +4962,7 @@
                       <label class="block text-xs font-bold uppercase text-ocean-800 mb-1">Your Review *</label>
                       <textarea id="clientPortalReviewQuote" required rows="3" placeholder="Write your review here..." class="w-full px-4 py-2.5 rounded-xl border border-ocean-200 bg-white text-sm"></textarea>
                     </div>
-                    <button type="submit" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white font-bold text-sm shadow-lg transition">
+                    <button type="submit" class="px-6 py-3.5 rounded-2xl bg-ocean-600 hover:bg-ocean-700 text-white font-bold text-sm shadow-lg transition">
                       Submit ${appState.selectedReviewStars}-Star Review
                     </button>
                   </form>
@@ -5302,7 +5301,7 @@
                   <p class="font-display font-extrabold text-sm text-ocean-950">${item.durationMins}-Minute Class (${item.count} left)</p>
                   <p class="text-[11px] text-ocean-600">${startTimeLabel} – ${endTimeLabel}</p>
                 </div>
-                <span class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 text-white text-xs font-extrabold shadow-sm">Select</span>
+                <span class="px-3 py-1.5 rounded-xl bg-ocean-600 text-white text-xs font-extrabold shadow-sm">Select</span>
               </button>
             `;
           }).join('');
@@ -5989,7 +5988,7 @@
                     <button
                       type="button"
                       data-open-wh-emp="${emp.id}"
-                      class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white font-extrabold text-xs shadow-md transition"
+                      class="px-4 py-2.5 rounded-2xl bg-ocean-600 hover:bg-ocean-700 text-white font-extrabold text-xs shadow-md transition"
                     >
                       Edit Working Hours
                     </button>
@@ -6134,7 +6133,7 @@
                       </div>
                     ` : ''}
 
-                    <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 text-white font-bold text-xs shadow-md hover:from-cyan-600 hover:to-ocean-700 transition">
+                    <button type="submit" class="w-full py-3 rounded-xl bg-ocean-600 text-white font-bold text-xs shadow-md hover:bg-ocean-700 transition">
                       Submit Changes for Approval
                     </button>
                   </form>
@@ -7728,7 +7727,7 @@
                 <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Superuser Edit: ${escapeHtml(cli.name)}</h2>
                 <p class="text-xs text-cyan-700 font-semibold">${escapeHtml(cli.email)}</p>
               </div>
-              <button type="button" data-promote-client-id="${cli.id}" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap">
+              <button type="button" data-promote-client-id="${cli.id}" class="px-3.5 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap">
                 Promote to Employee
               </button>
             </div>
@@ -7758,7 +7757,7 @@
                     ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option value="${n}">${n}</option>`).join('')}
                   </select>
                 </div>
-                <button type="button" data-admin-award-bonus="${cli.id}" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-xs font-extrabold shadow-md transition">
+                <button type="button" data-admin-award-bonus="${cli.id}" class="px-4 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-extrabold shadow-md transition">
                   Award &amp; Notify Client
                 </button>
               </div>
@@ -7908,7 +7907,7 @@
                               class="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs transition shadow-sm ${
                                 isPublicVisible
                                   ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                                  : 'bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white'
+                                  : 'bg-ocean-600 hover:bg-ocean-700 text-white'
                               }"
                             >
                               ${isPublicVisible ? 'Deactivate for Public View' : 'Activate for Public View'}
@@ -8014,7 +8013,7 @@
                               type="button"
                               data-promote-client-id="${cli.id}"
                               data-stop-prop
-                              class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap"
+                              class="px-3.5 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap"
                             >
                               Promote to Employee
                             </button>
@@ -8097,7 +8096,7 @@
                       class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-white transition ${
                         selectedEmp.publicVisible !== false
                           ? 'bg-amber-500 hover:bg-amber-600'
-                          : 'bg-gradient-to-r from-cyan-500 to-ocean-600 hover:from-cyan-600 hover:to-ocean-700'
+                          : 'bg-ocean-600 hover:bg-ocean-700'
                       }"
                     >
                       ${selectedEmp.publicVisible !== false ? 'Deactivate for Public View' : 'Activate for Public View'}
