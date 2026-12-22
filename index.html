@@ -3593,7 +3593,7 @@
 
         if (supabaseClient) {
           try {
-            const { data, error } = await supabaseClient
+            const { error } = await supabaseClient
               .from('cancellation_logs')
               .insert({
                 coach_name: coachName,
@@ -3601,11 +3601,9 @@
                 lesson_date: date,
                 lesson_time: time,
                 cancelled_by: cancelledBy
-              })
-              .select()
-              .single();
-            if (!error && data) {
-              localEntry.id = data.id;
+              });
+            if (error) {
+              console.warn('Supabase cancellation_logs insert warning:', error);
             }
           } catch (err) {
             console.warn('Supabase cancellation_logs insert warning:', err);
