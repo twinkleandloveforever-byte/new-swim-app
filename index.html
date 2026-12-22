@@ -153,9 +153,9 @@
     button.bg-ocean-900,
     a.bg-ocean-900,
     span.bg-ocean-900.text-white,
-    button.bg-ocean-950,
-    a.bg-ocean-950,
-    span.bg-ocean-950.text-white {
+    button.bg-ocean-800,
+    a.bg-ocean-800,
+    span.bg-ocean-800.text-white {
       background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(0, 0, 0, 0.13));
     }
 
@@ -173,7 +173,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-ocean-950 antialiased selection:bg-cyan-200 selection:text-ocean-950 overflow-x-hidden max-w-full">
+<body class="bg-slate-50 text-ocean-800 antialiased selection:bg-cyan-200 selection:text-ocean-800 overflow-x-hidden max-w-full">
 
   <!-- TOAST NOTIFICATION CONTAINER -->
   <div id="toastContainer" class="fixed top-20 right-2 sm:right-4 z-[120] flex flex-col gap-3 max-w-[calc(100vw-1rem)] sm:max-w-sm w-full pointer-events-none"></div>
@@ -188,7 +188,7 @@
             <i data-lucide="waves" class="w-5 h-5"></i>
           </div>
           <div class="hidden md:block">
-            <span class="font-display font-extrabold text-lg tracking-tight text-ocean-950 block leading-none">Swim with Stars</span>
+            <span class="font-display font-extrabold text-lg tracking-tight text-ocean-800 block leading-none">Swim with Stars</span>
             <span class="text-[11px] font-medium text-ocean-600">Sugar Land &amp; Surrounding Areas</span>
           </div>
         </a>
@@ -225,7 +225,7 @@
           </div>
 
           <div class="relative">
-            <button type="button" id="accountHeaderBtn" class="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-full border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-950 text-[11px] sm:text-sm font-semibold shadow-sm transition-all max-w-full">
+            <button type="button" id="accountHeaderBtn" class="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-full border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-800 text-[11px] sm:text-sm font-semibold shadow-sm transition-all max-w-full">
               <span id="accountBtnLabel" class="truncate max-w-[72px] sm:max-w-[160px]">Account</span>
               <i data-lucide="chevron-down" class="w-4 h-4 text-ocean-600 flex-shrink-0"></i>
             </button>
@@ -242,7 +242,7 @@
   <main id="appMain" class="min-h-[calc(100vh-4.25rem)] w-full max-w-full overflow-x-hidden"></main>
 
   <!-- AUTHENTICATION MODAL (SUPABASE AUTH + PUBLIC.PROFILES SYNCED) -->
-  <div id="authModal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-ocean-950/60 backdrop-blur-sm overflow-y-auto">
+  <div id="authModal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-ocean-800/60 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-5 sm:p-8 border border-ocean-100 relative my-auto">
       <button type="button" id="closeAuthModalBtn" class="absolute top-5 right-5 text-ocean-400 hover:text-ocean-800 p-1.5 rounded-xl hover:bg-ocean-50">
         <i data-lucide="x" class="w-5 h-5"></i>
@@ -253,13 +253,13 @@
           <i data-lucide="user-plus" class="w-5 h-5"></i>
         </div>
         <div>
-          <h3 id="authModalTitle" class="font-display text-xl font-bold text-ocean-950">Book Today! Create Account</h3>
+          <h3 id="authModalTitle" class="font-display text-xl font-bold text-ocean-800">Book Today! Create Account</h3>
           <p class="text-xs text-ocean-600">It takes less than a minute to sign up and book classes!</p>
         </div>
       </div>
 
       <div class="grid grid-cols-2 gap-2 p-1 bg-ocean-50 rounded-xl mb-5">
-        <button type="button" id="tabSignup" class="py-2 rounded-lg text-sm font-bold bg-white text-ocean-950 shadow-sm">Create Account</button>
+        <button type="button" id="tabSignup" class="py-2 rounded-lg text-sm font-bold bg-white text-ocean-800 shadow-sm">Create Account</button>
         <button type="button" id="tabLogin" class="py-2 rounded-lg text-sm font-semibold text-ocean-600">Log In</button>
       </div>
 
@@ -270,7 +270,7 @@
         </div>
         <div id="signupZipField">
           <label for="authZipInput" class="block text-xs font-bold text-ocean-800 uppercase mb-1">5-Digit ZIP Code</label>
-          <input type="text" id="authZipInput" inputmode="numeric" maxlength="5" pattern="\d{5}" placeholder="e.g., 77479" class="w-full px-4 py-2.5 rounded-xl border border-ocean-200 focus:outline-none focus:border-cyan-500 text-sm font-semibold text-ocean-950" />
+          <input type="text" id="authZipInput" inputmode="numeric" maxlength="5" pattern="\d{5}" placeholder="e.g., 77479" class="w-full px-4 py-2.5 rounded-xl border border-ocean-200 focus:outline-none focus:border-cyan-500 text-sm font-semibold text-ocean-800" />
           <p class="text-[11px] text-ocean-600 mt-1">Used for locating instructors near you, and weather forecasting</p>
         </div>
         <div>
@@ -305,7 +305,7 @@
           <label class="block text-[10px] font-extrabold uppercase text-ocean-800">Supabase Project URL (https://xxxx.supabase.co)</label>
           <input type="url" id="supabaseUrlInput" placeholder="https://rblifplwgfnwzattljed.supabase.co" class="w-full px-3 py-1.5 rounded-lg border border-ocean-200 bg-white text-xs font-mono" />
           <div class="flex justify-end">
-            <button type="button" id="saveSupabaseUrlBtn" class="px-3 py-1.5 rounded-lg bg-ocean-950 text-white text-[11px] font-bold hover:bg-ocean-800">
+            <button type="button" id="saveSupabaseUrlBtn" class="px-3 py-1.5 rounded-lg bg-ocean-800 text-white text-[11px] font-bold hover:bg-ocean-800">
               Save &amp; Connect
             </button>
           </div>
@@ -315,12 +315,12 @@
   </div>
 
   <!-- INTERACTIVE LESSON PACKAGES MODAL -->
-  <div id="lessonPackagesModal" class="hidden fixed inset-0 z-[84] flex items-center justify-center p-3 sm:p-4 bg-ocean-950/70 backdrop-blur-sm overflow-y-auto">
+  <div id="lessonPackagesModal" class="hidden fixed inset-0 z-[84] flex items-center justify-center p-3 sm:p-4 bg-ocean-800/70 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full p-5 sm:p-8 border border-ocean-100 my-auto space-y-5">
       <div class="flex items-start justify-between gap-3 pb-3 border-b border-ocean-100">
         <div>
           <span class="px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-[11px] font-extrabold uppercase">Lesson Packages</span>
-          <h3 class="font-display text-2xl font-extrabold text-ocean-950 mt-1">Choose Class Duration &amp; Bundle Size</h3>
+          <h3 class="font-display text-2xl font-extrabold text-ocean-800 mt-1">Choose Class Duration &amp; Bundle Size</h3>
           <p class="text-xs text-ocean-600 mt-0.5">Select your preferred session length (30 to 240 min) and click any package tier to continue to checkout.</p>
         </div>
         <button type="button" id="closeLessonPackagesModalBtn" class="text-ocean-400 hover:text-ocean-800 p-1.5 rounded-xl hover:bg-ocean-50 font-bold text-sm">
@@ -349,12 +349,12 @@
   </div>
 
   <!-- MODULAR CHECKOUT PAYMENT MODAL -->
-  <div id="demoPaymentModal" class="hidden fixed inset-0 z-[88] flex items-center justify-center p-3 sm:p-4 bg-ocean-950/75 backdrop-blur-sm overflow-y-auto">
+  <div id="demoPaymentModal" class="hidden fixed inset-0 z-[88] flex items-center justify-center p-3 sm:p-4 bg-ocean-800/75 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-7 border border-ocean-100 my-auto space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
           <span id="checkoutModeBadge" class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Demo Checkout</span>
-          <h3 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Lesson Package Checkout</h3>
+          <h3 class="font-display text-xl font-extrabold text-ocean-800 mt-1">Lesson Package Checkout</h3>
         </div>
         <button type="button" id="closeDemoPaymentModalBtn" class="text-ocean-400 hover:text-ocean-800 p-1 rounded-lg hover:bg-ocean-50 font-bold text-sm">
           ✕
@@ -398,12 +398,12 @@
   </div>
 
   <!-- QUICK DURATION-SELECTOR POPUP (SHOWN WHEN CLIENT OWNS MULTIPLE LESSON DURATIONS) -->
-  <div id="durationPickerModal" class="hidden fixed inset-0 z-[86] flex items-center justify-center p-4 bg-ocean-950/65 backdrop-blur-sm">
+  <div id="durationPickerModal" class="hidden fixed inset-0 z-[86] flex items-center justify-center p-4 bg-ocean-800/65 backdrop-blur-sm">
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-7 border border-ocean-100 space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
           <span class="px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-[11px] font-extrabold uppercase">Select Lesson Length</span>
-          <h3 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Choose Lesson Duration</h3>
+          <h3 class="font-display text-xl font-extrabold text-ocean-800 mt-1">Choose Lesson Duration</h3>
           <p id="durationPickerSubtitle" class="text-xs text-ocean-600 mt-0.5"></p>
         </div>
         <button type="button" id="closeDurationPickerModalBtn" class="text-ocean-400 hover:text-ocean-800 p-1 rounded-lg hover:bg-ocean-50 font-bold text-sm">
@@ -420,12 +420,12 @@
   </div>
 
   <!-- PAYOUT LEDGER MODAL -->
-  <div id="payoutModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-ocean-950/70 backdrop-blur-sm overflow-y-auto">
+  <div id="payoutModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-ocean-800/70 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 border border-ocean-100 space-y-4 my-4">
       <div class="flex items-start justify-between gap-2">
         <div>
           <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Payout Ledger</span>
-          <h3 id="payoutModalTitle" class="font-display text-xl font-extrabold text-ocean-950 mt-1">Payout</h3>
+          <h3 id="payoutModalTitle" class="font-display text-xl font-extrabold text-ocean-800 mt-1">Payout</h3>
           <p class="text-xs text-ocean-600 mt-0.5">Only lessons that have finished are owed. Paying marks just those lessons as paid.</p>
         </div>
         <button type="button" id="closePayoutModalBtn" class="text-ocean-400 hover:text-ocean-800 p-1 rounded-lg hover:bg-ocean-50 font-bold text-sm">✕</button>
@@ -438,11 +438,11 @@
       <div id="payoutFormSection" class="space-y-3">
         <div class="space-y-2">
           <span class="block text-[11px] font-bold uppercase text-ocean-600">Payment</span>
-          <label class="flex items-center gap-2 text-xs font-bold text-ocean-950 bg-ocean-50 border border-ocean-100 rounded-xl px-3 py-2 cursor-pointer">
+          <label class="flex items-center gap-2 text-xs font-bold text-ocean-800 bg-ocean-50 border border-ocean-100 rounded-xl px-3 py-2 cursor-pointer">
             <input type="radio" name="payoutMode" id="payoutModeEstimated" value="estimated" checked />
             Pay the estimated amount (all finished lessons)
           </label>
-          <label class="flex items-center gap-2 text-xs font-bold text-ocean-950 bg-ocean-50 border border-ocean-100 rounded-xl px-3 py-2 cursor-pointer">
+          <label class="flex items-center gap-2 text-xs font-bold text-ocean-800 bg-ocean-50 border border-ocean-100 rounded-xl px-3 py-2 cursor-pointer">
             <input type="radio" name="payoutMode" id="payoutModeCustom" value="custom" />
             Pay a custom amount
           </label>
@@ -493,14 +493,14 @@
   </div>
 
   <!-- "BOOK NOW" CONFIRMATION MODAL -->
-  <div id="bookNowModal" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-4 bg-ocean-950/65 backdrop-blur-sm">
+  <div id="bookNowModal" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-4 bg-ocean-800/65 backdrop-blur-sm">
     <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-8 border border-ocean-100">
       <div class="flex items-center gap-3 mb-4">
         <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
           <i data-lucide="calendar-check" class="w-6 h-6"></i>
         </div>
         <div>
-          <h3 class="font-display text-2xl font-extrabold text-ocean-950">Book Now — Confirm Lessons</h3>
+          <h3 class="font-display text-2xl font-extrabold text-ocean-800">Book Now — Confirm Lessons</h3>
           <p id="bookNowModalSubtitle" class="text-xs text-ocean-600 mt-0.5"></p>
         </div>
       </div>
@@ -701,23 +701,23 @@
         </button>
       </div>
       <div class="p-6">
-        <h3 id="secretDetailTitle" class="font-display text-2xl font-bold text-ocean-950 mb-3"></h3>
+        <h3 id="secretDetailTitle" class="font-display text-2xl font-bold text-ocean-800 mb-3"></h3>
         <label class="block text-xs font-bold uppercase tracking-wider text-ocean-400 mb-1.5">Body Notes</label>
         <textarea id="secretDetailBody" rows="4" placeholder="Write story or body text for this photograph..." class="w-full p-3.5 rounded-2xl border border-ocean-200 text-sm text-ocean-800 focus:outline-none focus:border-cyan-500"></textarea>
         <div class="mt-4 flex justify-end">
-          <button type="button" id="closeSecretPhotoModalDoneBtn" class="px-5 py-2.5 rounded-xl bg-ocean-950 text-white text-xs font-bold hover:bg-ocean-800">Done</button>
+          <button type="button" id="closeSecretPhotoModalDoneBtn" class="px-5 py-2.5 rounded-xl bg-ocean-800 text-white text-xs font-bold hover:bg-ocean-800">Done</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- SHARED WORKING HOURS MODAL (USED BY BOTH EMPLOYEE & ADMIN PORTALS) -->
-  <div id="workingHoursModal" class="hidden fixed inset-0 z-[96] flex items-center justify-center p-3 sm:p-4 bg-ocean-950/70 backdrop-blur-sm overflow-y-auto">
+  <div id="workingHoursModal" class="hidden fixed inset-0 z-[96] flex items-center justify-center p-3 sm:p-4 bg-ocean-800/70 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-5 sm:p-8 border border-ocean-100 my-auto">
       <div class="flex items-start justify-between gap-3 pb-4 border-b border-ocean-100">
         <div>
           <span id="whModalRoleBadge" class="px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-[11px] font-extrabold uppercase">Working Hours Editor</span>
-          <h3 id="whModalTitle" class="font-display text-xl sm:text-2xl font-extrabold text-ocean-950 mt-1">Configure Working Hours</h3>
+          <h3 id="whModalTitle" class="font-display text-xl sm:text-2xl font-extrabold text-ocean-800 mt-1">Configure Working Hours</h3>
           <p id="whModalSubtitle" class="text-xs text-ocean-600 mt-0.5"></p>
         </div>
         <button type="button" id="closeWorkingHoursModalTopBtn" class="text-ocean-400 hover:text-ocean-800 p-1.5 rounded-xl hover:bg-ocean-50 font-bold text-sm">
@@ -734,13 +734,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
           <div>
             <label class="block text-[11px] font-bold uppercase text-ocean-800 mb-1">Bulk Shift Start</label>
-            <select id="whBulkStartSelect" class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-950"></select>
+            <select id="whBulkStartSelect" class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-800"></select>
           </div>
           <div>
             <label class="block text-[11px] font-bold uppercase text-ocean-800 mb-1">Bulk Shift End</label>
-            <select id="whBulkEndSelect" class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-950"></select>
+            <select id="whBulkEndSelect" class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-800"></select>
           </div>
-          <button type="button" id="applyBulkWorkingHoursBtn" class="py-2 px-3.5 rounded-xl bg-ocean-950 hover:bg-ocean-800 text-white text-xs font-extrabold transition">
+          <button type="button" id="applyBulkWorkingHoursBtn" class="py-2 px-3.5 rounded-xl bg-ocean-800 hover:bg-ocean-800 text-white text-xs font-extrabold transition">
             Apply to Selected Days
           </button>
         </div>
@@ -2164,7 +2164,7 @@
           <form data-staff-client-profile="${escapeHtml(client.id)}" class="bg-ocean-50/70 rounded-2xl p-4 sm:p-5 border border-ocean-200 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 class="font-display font-extrabold text-sm text-ocean-950">Swimmer Profile for ${escapeHtml(client.name)}</h4>
+                <h4 class="font-display font-extrabold text-sm text-ocean-800">Swimmer Profile for ${escapeHtml(client.name)}</h4>
                 <p class="text-[11px] text-ocean-600">Shared with all of this client's instructors. Changes save to their account.</p>
               </div>
               <span class="px-2.5 py-1 rounded-full bg-white border border-ocean-200 text-[11px] font-bold text-ocean-800">
@@ -2175,20 +2175,20 @@
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
               <div class="sm:col-span-5">
                 <label class="block text-[11px] font-extrabold uppercase text-ocean-800 mb-1">Pool Address</label>
-                <input type="text" name="address" value="${escapeHtml(client.address || '')}" placeholder="e.g., 4218 Sweetwater Blvd, Sugar Land, TX 77479" class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-semibold text-ocean-950 focus:outline-none focus:border-cyan-500" />
+                <input type="text" name="address" value="${escapeHtml(client.address || '')}" placeholder="e.g., 4218 Sweetwater Blvd, Sugar Land, TX 77479" class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-semibold text-ocean-800 focus:outline-none focus:border-cyan-500" />
               </div>
               <div class="sm:col-span-2">
                 <label class="block text-[11px] font-extrabold uppercase text-ocean-800 mb-1">Swimmer Age</label>
-                <input type="text" name="age" value="${escapeHtml(client.age || '')}" placeholder="e.g., 7 or Adult" class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-semibold text-ocean-950 focus:outline-none focus:border-cyan-500" />
+                <input type="text" name="age" value="${escapeHtml(client.age || '')}" placeholder="e.g., 7 or Adult" class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-semibold text-ocean-800 focus:outline-none focus:border-cyan-500" />
               </div>
               <div class="sm:col-span-3">
                 <label class="block text-[11px] font-extrabold uppercase text-ocean-800 mb-1">Skill Level</label>
-                <select name="skill" class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-extrabold text-ocean-950 focus:outline-none focus:border-cyan-500">
+                <select name="skill" class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-extrabold text-ocean-800 focus:outline-none focus:border-cyan-500">
                   ${SKILL_LEVEL_OPTIONS.map(opt => `<option value="${opt}" ${parsed.skillLevel === opt ? 'selected' : ''}>${opt}</option>`).join('')}
                 </select>
               </div>
               <div class="sm:col-span-2 flex items-center h-[34px]">
-                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-extrabold text-ocean-950 bg-white px-3 py-2 rounded-xl border border-ocean-200 w-full justify-center">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-extrabold text-ocean-800 bg-white px-3 py-2 rounded-xl border border-ocean-200 w-full justify-center">
                   <input type="checkbox" name="competitive" ${parsed.competitive ? 'checked' : ''} class="w-4 h-4 accent-cyan-600 rounded" />
                   <span>Competitive</span>
                 </label>
@@ -2236,7 +2236,7 @@
         overlay.className = 'fixed inset-0 z-[300] flex items-center justify-center bg-black/50 px-4';
         overlay.innerHTML = `
           <div role="alertdialog" aria-modal="true" aria-labelledby="empCancelConfirmTitle" class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-red-200 space-y-4">
-            <h3 id="empCancelConfirmTitle" class="font-display text-xl font-extrabold text-ocean-950">Are you sure?</h3>
+            <h3 id="empCancelConfirmTitle" class="font-display text-xl font-extrabold text-ocean-800">Are you sure?</h3>
             <p class="text-sm text-ocean-800 leading-relaxed">The Administrator and Client will be notified, and your payout for the lesson will be voided.</p>
             <div class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
               <button type="button" id="empCancelConfirmKeep" class="px-5 py-2.5 rounded-xl border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-900 text-xs font-extrabold transition">Keep Booking</button>
@@ -2264,8 +2264,8 @@
         const styles = {
           success: 'bg-emerald-600 border-emerald-400 text-white',
           error: 'bg-red-600 border-red-400 text-white',
-          warning: 'bg-amber-500 border-amber-300 text-ocean-950',
-          info: 'bg-ocean-950 border-ocean-800 text-white'
+          warning: 'bg-amber-500 border-amber-300 text-ocean-800',
+          info: 'bg-ocean-800 border-ocean-800 text-white'
         };
         const chosenStyle = styles[variant] || styles.info;
 
@@ -2420,7 +2420,7 @@
             { section: 'collage', label: 'Moments' }
           ];
           const linkHtml = (link, extra) => `
-            <button type="button" data-scroll-section="${link.section}" class="whitespace-nowrap rounded-xl font-extrabold text-ocean-700 hover:text-ocean-950 hover:bg-ocean-50 transition ${extra}">
+            <button type="button" data-scroll-section="${link.section}" class="whitespace-nowrap rounded-xl font-extrabold text-ocean-700 hover:text-ocean-800 hover:bg-ocean-50 transition ${extra}">
               ${link.label}
             </button>
           `;
@@ -2462,12 +2462,12 @@
             <button
               type="button"
               data-nav-target="${escapeHtml(user.role)}"
-              class="whitespace-nowrap px-2 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${active ? 'bg-white text-ocean-950 shadow-sm' : 'text-ocean-800 hover:text-ocean-950 hover:bg-white/60'}"
+              class="whitespace-nowrap px-2 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${active ? 'bg-white text-ocean-800 shadow-sm' : 'text-ocean-800 hover:text-ocean-800 hover:bg-white/60'}"
             >
               ${escapeHtml(roleLabelMap[user.role] || 'Portal')}
             </button>
             <div class="sm:relative group flex-shrink-0">
-              <button type="button" id="headerHelpBtn" aria-label="Help" aria-describedby="headerHelpTooltip" class="w-8 h-8 rounded-full bg-white border border-ocean-200 text-ocean-800 hover:text-ocean-950 hover:border-cyan-400 text-sm font-extrabold shadow-sm cursor-help">?</button>
+              <button type="button" id="headerHelpBtn" aria-label="Help" aria-describedby="headerHelpTooltip" class="w-8 h-8 rounded-full bg-white border border-ocean-200 text-ocean-800 hover:text-ocean-800 hover:border-cyan-400 text-sm font-extrabold shadow-sm cursor-help">?</button>
               <div id="headerHelpTooltip" role="tooltip" class="hidden group-hover:block group-focus-within:block absolute right-2 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 top-full sm:pt-2 w-72 max-w-[calc(100vw-1rem)] z-[70]">
                 <div class="bg-white rounded-2xl shadow-2xl border border-ocean-200 p-3.5 text-left space-y-1.5 text-xs">
                   <p class="text-ocean-800 leading-relaxed">Please contact the Administrator if you have any questions or run into bugs.</p>
@@ -2517,11 +2517,11 @@
           if (!user) {
             dropdownContent.innerHTML = `
               <div class="px-4 py-2 border-b border-ocean-100">
-                <p class="text-xs font-extrabold text-ocean-950">Welcome Swimmer</p>
+                <p class="text-xs font-extrabold text-ocean-800">Welcome Swimmer</p>
                 <p class="text-[11px] text-ocean-800">Sign in or register to schedule lessons</p>
               </div>
               <div class="p-1.5 space-y-1">
-                <button type="button" id="ddSignupBtn" class="w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold text-ocean-950 hover:bg-ocean-50">
+                <button type="button" id="ddSignupBtn" class="w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold text-ocean-800 hover:bg-ocean-50">
                   Create Client Account
                 </button>
                 <button type="button" id="ddLoginBtn" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-ocean-800 hover:bg-ocean-50">
@@ -2545,12 +2545,12 @@
             };
             dropdownContent.innerHTML = `
               <div class="px-4 py-2.5 border-b border-ocean-100">
-                <p class="text-xs font-extrabold text-ocean-950 truncate">${escapeHtml(user.name)}</p>
+                <p class="text-xs font-extrabold text-ocean-800 truncate">${escapeHtml(user.name)}</p>
                 <p class="text-[11px] text-ocean-800 truncate">${escapeHtml(user.email)}</p>
                 <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 text-[10px] font-extrabold uppercase">Role: ${escapeHtml(user.role)}</span>
               </div>
               <div class="p-1.5 space-y-1">
-                <button type="button" id="ddPortalBtn" class="w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold text-ocean-950 hover:bg-ocean-50">
+                <button type="button" id="ddPortalBtn" class="w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold text-ocean-800 hover:bg-ocean-50">
                   ${escapeHtml(portalNameMap[user.role] || 'Open Portal')}
                 </button>
                 ${user.role === 'client' ? `
@@ -2945,14 +2945,14 @@
         const submitBtn = document.getElementById('authSubmitBtn');
 
         if (currentAuthMode === 'signup') {
-          tabSignup.className = 'py-2 rounded-lg text-sm font-bold bg-white text-ocean-950 shadow-sm';
+          tabSignup.className = 'py-2 rounded-lg text-sm font-bold bg-white text-ocean-800 shadow-sm';
           tabLogin.className = 'py-2 rounded-lg text-sm font-semibold text-ocean-600';
           nameField?.classList.remove('hidden');
           zipField?.classList.remove('hidden');
           if (titleEl) titleEl.textContent = 'Get Started — Create Account';
           if (submitBtn) submitBtn.textContent = 'Create Account & View Schedule';
         } else {
-          tabLogin.className = 'py-2 rounded-lg text-sm font-bold bg-white text-ocean-950 shadow-sm';
+          tabLogin.className = 'py-2 rounded-lg text-sm font-bold bg-white text-ocean-800 shadow-sm';
           tabSignup.className = 'py-2 rounded-lg text-sm font-semibold text-ocean-600';
           nameField?.classList.add('hidden');
           zipField?.classList.add('hidden');
@@ -3778,7 +3778,7 @@
                 data-pkg-duration="${mins}"
                 class="py-2 px-2 rounded-xl text-xs font-extrabold border transition ${
                   active
-                    ? 'bg-ocean-950 text-white border-ocean-950 shadow-sm'
+                    ? 'bg-ocean-800 text-white border-ocean-800 shadow-sm'
                     : 'bg-ocean-50 text-ocean-800 border-ocean-200 hover:bg-ocean-100'
                 }"
               >
@@ -3802,12 +3802,12 @@
               <div class="rounded-2xl border-2 border-ocean-100 hover:border-cyan-500 bg-ocean-50/40 hover:bg-white p-4 transition-all flex flex-col justify-between gap-3 shadow-sm hover:shadow-md">
                 <div>
                   <div class="flex items-center justify-between gap-2 mb-1">
-                    <span class="font-display font-extrabold text-base text-ocean-950">${escapeHtml(tier.label)}</span>
+                    <span class="font-display font-extrabold text-base text-ocean-800">${escapeHtml(tier.label)}</span>
                     <span class="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 text-[10px] font-extrabold">${escapeHtml(tier.badge)}</span>
                   </div>
                   <p class="text-[11px] text-ocean-600">${activeDuration} min per class • $${quote.perClassEffective} / class</p>
                   <div class="mt-2.5 flex items-baseline gap-2">
-                    <span class="font-display text-2xl font-extrabold text-ocean-950">$${quote.total}</span>
+                    <span class="font-display text-2xl font-extrabold text-ocean-800">$${quote.total}</span>
                     ${tier.discount > 0 ? `<span class="text-xs line-through text-ocean-400">$${quote.subtotal}</span>` : ''}
                   </div>
                 </div>
@@ -3859,7 +3859,7 @@
         const summaryBox = document.getElementById('demoPaymentSummaryBox');
         if (summaryBox) {
           summaryBox.innerHTML = `
-            <div class="flex justify-between font-bold text-ocean-950">
+            <div class="flex justify-between font-bold text-ocean-800">
               <span>${escapeHtml(pkgSelection.label)} (${pkgSelection.durationMins} min each)</span>
               <span>$${pkgSelection.total}</span>
             </div>
@@ -3942,14 +3942,14 @@
                       <i data-lucide="navigation" class="w-6 h-6"></i>
                     </div>
                     <div>
-                      <h3 class="font-display text-2xl font-bold text-ocean-950">Check Service Area</h3>
+                      <h3 class="font-display text-2xl font-bold text-ocean-800">Check Service Area</h3>
                       <p class="text-xs sm:text-sm text-ocean-600">Enter your 5-digit ZIP code to verify Sugar Land mobile coverage</p>
                     </div>
                   </div>
 
                   <form id="publicZipForm" class="space-y-4">
                     <div class="flex flex-col sm:flex-row gap-2">
-                      <input type="text" id="publicZipInput" maxlength="5" placeholder="e.g. 77479" class="w-full sm:flex-1 min-w-0 px-4 py-3.5 rounded-2xl border-2 border-ocean-200 bg-white text-ocean-950 text-base sm:text-lg font-bold focus:outline-none focus:border-cyan-500" />
+                      <input type="text" id="publicZipInput" maxlength="5" placeholder="e.g. 77479" class="w-full sm:flex-1 min-w-0 px-4 py-3.5 rounded-2xl border-2 border-ocean-200 bg-white text-ocean-800 text-base sm:text-lg font-bold focus:outline-none focus:border-cyan-500" />
                       <button type="submit" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-ocean-600 hover:bg-ocean-800 text-white font-bold shadow-lg transition">
                         Check
                       </button>
@@ -3975,16 +3975,16 @@
 
                   <div class="grid grid-cols-2 gap-3">
                     <div class="bg-ocean-50 rounded-2xl p-5 border border-ocean-100 text-center">
-                      <p class="font-display font-extrabold text-base text-ocean-950">Lifeguard</p>
+                      <p class="font-display font-extrabold text-base text-ocean-800">Lifeguard</p>
                     </div>
                     <div class="bg-ocean-50 rounded-2xl p-5 border border-ocean-100 text-center">
-                      <p class="font-display font-extrabold text-base text-ocean-950">CPR/AED</p>
+                      <p class="font-display font-extrabold text-base text-ocean-800">CPR/AED</p>
                     </div>
                     <div class="bg-ocean-50 rounded-2xl p-5 border border-ocean-100 text-center">
-                      <p class="font-display font-extrabold text-base text-ocean-950">Water Safety Instructor</p>
+                      <p class="font-display font-extrabold text-base text-ocean-800">Water Safety Instructor</p>
                     </div>
                     <div class="bg-ocean-50 rounded-2xl p-5 border border-ocean-100 text-center">
-                      <p class="font-display font-extrabold text-base text-ocean-950">First Aid</p>
+                      <p class="font-display font-extrabold text-base text-ocean-800">First Aid</p>
                     </div>
                   </div>
                 </div>
@@ -4002,14 +4002,14 @@
             <div class="text-center max-w-4xl mx-auto mb-12">
               
                 </span>
-                <h2 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold text-ocean-950">
+                <h2 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold text-ocean-800">
                   Meet Our <span class="text-teal-600">Star Instructors</span>
                 </h2>
               </div>
 
               ${visibleInstructors.length === 0 ? `
                 <div class="bg-ocean-50 rounded-3xl p-8 text-center border border-ocean-100">
-                  <p class="font-display font-bold text-lg text-ocean-950">Instructor Roster Updating</p>
+                  <p class="font-display font-bold text-lg text-ocean-800">Instructor Roster Updating</p>
                   <p class="text-xs text-ocean-600 mt-1">Our coaching team is finalizing their public profiles. Please check back shortly or call 346-326-3650.</p>
                 </div>
               ` : `
@@ -4026,7 +4026,7 @@
 
                       <div class="flex-1 text-center md:text-left min-w-0">
                         <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-1.5">
-                          <h3 class="font-display text-xl sm:text-2xl font-extrabold text-ocean-950">${escapeHtml(emp.name)}</h3>
+                          <h3 class="font-display text-xl sm:text-2xl font-extrabold text-ocean-800">${escapeHtml(emp.name)}</h3>
                           <span class="px-3 py-0.5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-bold">
                             ${escapeHtml(getEmployeeSpecialty(emp))}
                           </span>
@@ -4055,7 +4055,7 @@
           <!-- FREQUENTLY ASKED QUESTIONS -->
           <section id="faq" class="py-14 md:py-20 bg-white border-b border-ocean-100 w-full">
             <div class="w-full max-w-3xl mx-auto px-3 sm:px-6">
-              <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-950 text-center mb-8">
+              <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-800 text-center mb-8">
                 Frequently Asked <span class="text-teal-600">Questions</span>
               </h2>
               <div class="space-y-3">
@@ -4064,7 +4064,7 @@
                   return `
                     <div class="rounded-2xl border border-ocean-100 bg-ocean-50/60 overflow-hidden">
                       <button type="button" data-faq-toggle="${i}" aria-expanded="${open}" aria-controls="faqAnswer${i}" class="w-full flex items-center justify-between gap-4 px-5 py-4 text-left hover:bg-ocean-50">
-                        <span class="font-display font-bold text-sm sm:text-base text-ocean-950">${escapeHtml(item.q)}</span>
+                        <span class="font-display font-bold text-sm sm:text-base text-ocean-800">${escapeHtml(item.q)}</span>
                         <span data-faq-icon aria-hidden="true" class="text-2xl leading-none font-bold text-cyan-700 flex-shrink-0">${open ? '−' : '+'}</span>
                       </button>
                       <div id="faqAnswer${i}" class="${open ? '' : 'hidden'} px-5 pb-4 text-sm text-ocean-800 leading-relaxed">${escapeHtml(item.a)}</div>
@@ -4077,7 +4077,7 @@
 
           ${appState.reviews.length === 0 ? `
           <section id="reviews" class="py-14 md:py-20 bg-ocean-50/50 border-b border-ocean-100 w-full text-center px-3">
-            <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-950">What Swimmers &amp; Parents Say</h2>
+            <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-800">What Swimmers &amp; Parents Say</h2>
             <p class="text-sm text-ocean-600 mt-2">No reviews yet. Check back soon.</p>
           </section>
           ` : `
@@ -4085,7 +4085,7 @@
           <section id="reviews" class="py-14 md:py-20 bg-ocean-50/50 border-b border-ocean-100 overflow-hidden w-full">
             <div class="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8 mb-10 text-center">
               <span class="text-xs font-extrabold uppercase tracking-widest text-cyan-700">Trusted by Local Families</span>
-              <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-950 mt-1">
+              <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-800 mt-1">
                 What Swimmers &amp; Parents Say
               </h2>
             </div>
@@ -4108,7 +4108,7 @@
                     </div>
                     <div class="mt-5 pt-3 border-t border-ocean-100 flex items-center justify-between">
                       <div>
-                        <p class="font-display font-bold text-sm text-ocean-950">${escapeHtml(rev.name)}</p>
+                        <p class="font-display font-bold text-sm text-ocean-800">${escapeHtml(rev.name)}</p>
                         <p class="text-xs text-ocean-800">${escapeHtml(rev.location)}</p>
                       </div>
                       <span class="text-xs font-bold text-emerald-600">✓ Verified Client</span>
@@ -4127,7 +4127,7 @@
               <div class="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
               
                 </span>
-                <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-950">
+                <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-800">
                   Moments from the <span class="text-teal-600">Pool Deck</span>
                 </h2>
               </div>
@@ -4150,7 +4150,7 @@
                         alt="${escapeHtml(photo.caption)}"
                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <div class="absolute inset-0 bg-gradient-to-t from-ocean-950/75 via-ocean-950/15 to-transparent opacity-85 group-hover:opacity-95 transition-opacity"></div>
+                      <div class="absolute inset-0 bg-gradient-to-t from-ocean-800/75 via-ocean-800/15 to-transparent opacity-85 group-hover:opacity-95 transition-opacity"></div>
                       <figcaption class="absolute bottom-3 left-3.5 right-3.5 text-white font-display font-bold text-xs sm:text-sm leading-snug drop-shadow">
                         ${escapeHtml(photo.caption)}
                       </figcaption>
@@ -4379,7 +4379,7 @@
           <div class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-ocean-950">
+                <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-ocean-800">
                   Welcome, ${escapeHtml(persistentFullName)}
                 </h1>
                 <p class="text-xs text-ocean-600 mt-1">
@@ -4390,8 +4390,8 @@
               <div class="flex flex-wrap items-center gap-2.5">
                 <form id="clientZipUpdateForm" class="flex items-center gap-1.5 bg-cyan-50/80 px-3 py-2 rounded-2xl border border-cyan-200">
                   <label for="clientPortalZipInput" class="text-xs font-bold text-ocean-800">My ZIP:</label>
-                  <input type="text" id="clientPortalZipInput" maxlength="5" pattern="\\d{5}" value="${escapeHtml(clientZip)}" class="w-20 px-2.5 py-1 rounded-lg border border-ocean-200 bg-white text-xs font-extrabold text-ocean-950 focus:outline-none focus:border-cyan-500" />
-                  <button type="submit" class="px-3 py-1.5 rounded-xl bg-ocean-950 hover:bg-ocean-800 text-white text-xs font-extrabold transition">
+                  <input type="text" id="clientPortalZipInput" maxlength="5" pattern="\\d{5}" value="${escapeHtml(clientZip)}" class="w-20 px-2.5 py-1 rounded-lg border border-ocean-200 bg-white text-xs font-extrabold text-ocean-800 focus:outline-none focus:border-cyan-500" />
+                  <button type="submit" class="px-3 py-1.5 rounded-xl bg-ocean-800 hover:bg-ocean-800 text-white text-xs font-extrabold transition">
                     Save ZIP
                   </button>
                 </form>
@@ -4400,7 +4400,7 @@
                   type="button"
                   id="toggleClientProfileBtn"
                   aria-expanded="${appState.clientProfilePanelOpen ? 'true' : 'false'}"
-                  class="px-4 py-2.5 rounded-2xl border border-ocean-200 bg-ocean-50 hover:bg-ocean-100 text-ocean-950 text-xs font-extrabold transition flex items-center gap-2"
+                  class="px-4 py-2.5 rounded-2xl border border-ocean-200 bg-ocean-50 hover:bg-ocean-100 text-ocean-800 text-xs font-extrabold transition flex items-center gap-2"
                 >
                   <span>Profile</span>
                   <span>${appState.clientProfilePanelOpen ? '▲' : '▼'}</span>
@@ -4413,7 +4413,7 @@
                 <form id="clientSharedProfileForm" class="bg-ocean-50/70 rounded-2xl p-4 sm:p-5 border border-ocean-200 space-y-4">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 class="font-display font-extrabold text-sm sm:text-base text-ocean-950">Swimmer Profile (Shared with Your Instructors)</h2>
+                      <h2 class="font-display font-extrabold text-sm sm:text-base text-ocean-800">Swimmer Profile (Shared with Your Instructors)</h2>
                       <p class="text-[11px] text-ocean-600">Updates sync directly to your account and appear inside every scheduled instructor's appointment card.</p>
                     </div>
                     <span class="px-2.5 py-1 rounded-full bg-white border border-ocean-200 text-[11px] font-bold text-ocean-800">
@@ -4429,7 +4429,7 @@
                         id="clientProfileAddressInput"
                         value="${escapeHtml(activeClientObj.address || '')}"
                         placeholder="e.g., 4218 Sweetwater Blvd, Sugar Land, TX 77479"
-                        class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-semibold text-ocean-950 focus:outline-none focus:border-cyan-500"
+                        class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-semibold text-ocean-800 focus:outline-none focus:border-cyan-500"
                       />
                     </div>
 
@@ -4440,7 +4440,7 @@
                         id="clientProfileAgeInput"
                         value="${escapeHtml(activeClientObj.age || '')}"
                         placeholder="e.g., 7 or Adult"
-                        class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-semibold text-ocean-950 focus:outline-none focus:border-cyan-500"
+                        class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-semibold text-ocean-800 focus:outline-none focus:border-cyan-500"
                       />
                     </div>
 
@@ -4448,7 +4448,7 @@
                       <label for="clientProfileSkillSelect" class="block text-[11px] font-extrabold uppercase text-ocean-800 mb-1">Skill Level</label>
                       <select
                         id="clientProfileSkillSelect"
-                        class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-extrabold text-ocean-950 focus:outline-none focus:border-cyan-500"
+                        class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-extrabold text-ocean-800 focus:outline-none focus:border-cyan-500"
                       >
                         ${SKILL_LEVEL_OPTIONS.map(opt => `
                           <option value="${opt}" ${parsedSkill.skillLevel === opt ? 'selected' : ''}>${opt}</option>
@@ -4457,7 +4457,7 @@
                     </div>
 
                     <div class="sm:col-span-2 flex items-center h-[34px]">
-                      <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-extrabold text-ocean-950 bg-white px-3 py-2 rounded-xl border border-ocean-200 w-full justify-center">
+                      <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-extrabold text-ocean-800 bg-white px-3 py-2 rounded-xl border border-ocean-200 w-full justify-center">
                         <input
                           type="checkbox"
                           id="clientProfileCompetitiveCheck"
@@ -4490,7 +4490,7 @@
               ${cancellationBannersHtml}
               ${welcomeHeaderAndProfileCardHtml}
               <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-ocean-100">
-                <h2 class="font-display text-xl font-extrabold text-ocean-950">No Instructors Within a 25-Minute Drive of ZIP ${escapeHtml(clientZip)}</h2>
+                <h2 class="font-display text-xl font-extrabold text-ocean-800">No Instructors Within a 25-Minute Drive of ZIP ${escapeHtml(clientZip)}</h2>
                 <p class="text-xs text-ocean-600 mt-1">Weather forecasts are pulled for your ZIP code (<strong>${escapeHtml(clientZip)}</strong>). Update your ZIP code above anytime to check another area.</p>
               </div>
             </section>
@@ -4537,7 +4537,7 @@
           calendarCellsHtml += `
             <button type="button" data-calendar-day="${dateStr}" class="min-w-0 overflow-hidden text-center sm:text-left items-center sm:items-stretch rounded-xl sm:rounded-2xl p-1 sm:p-2 min-h-[88px] sm:min-h-[104px] border sm:border-2 ${cellStyle} transition-all flex flex-col justify-between shadow-sm hover:shadow-md w-full">
               <div class="flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-0.5 sm:gap-1 w-full">
-                <span class="font-display font-extrabold text-xs sm:text-sm leading-none ${isUnavailableDay ? 'text-slate-500' : 'text-ocean-950'}">${d}</span>
+                <span class="font-display font-extrabold text-xs sm:text-sm leading-none ${isUnavailableDay ? 'text-slate-500' : 'text-ocean-800'}">${d}</span>
                 <span class="text-[10px] sm:text-[11px] bg-ocean-50 px-1 sm:px-1.5 py-0.5 rounded font-semibold text-ocean-800 leading-tight whitespace-nowrap" title="${weather4pm.label} (${weather4pm.rain}% chance of rain)">
                   ${weatherDisplay}
                 </span>
@@ -4635,7 +4635,7 @@
                 class="w-full px-3.5 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-ocean-50/60 transition"
               >
                 <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
-                  <span class="font-display font-bold text-sm text-ocean-950 whitespace-nowrap">${formatTimeForViewer(appState.selectedDateStr, h * 60, getInstructorIana(instructor))}</span>
+                  <span class="font-display font-bold text-sm text-ocean-800 whitespace-nowrap">${formatTimeForViewer(appState.selectedDateStr, h * 60, getInstructorIana(instructor))}</span>
                   <span class="text-xs text-ocean-600 whitespace-nowrap">${w.icon} ${w.temp}°F • ${w.rain}% rain</span>
                   ${bookedWithSelectedInHour.length > 0
                     ? `<span class="text-[11px] font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">● Your Class w/ ${escapeHtml(instructor.name)}</span>`
@@ -4725,14 +4725,14 @@
                     id="clientInstructorSearchInput"
                     value="${escapeHtml(appState.instructorSearchQuery)}"
                     placeholder="Search instructors by name or bio..."
-                    class="w-full px-4 py-2.5 rounded-2xl border border-ocean-200 bg-white focus:outline-none focus:border-cyan-500 text-xs sm:text-sm font-semibold text-ocean-950 shadow-sm"
+                    class="w-full px-4 py-2.5 rounded-2xl border border-ocean-200 bg-white focus:outline-none focus:border-cyan-500 text-xs sm:text-sm font-semibold text-ocean-800 shadow-sm"
                   />
                 </div>
               </div>
 
               ${filteredInstructors.length === 0 ? `
                 <div class="bg-white rounded-3xl p-6 border border-ocean-100 text-center space-y-2">
-                  <p class="font-display font-bold text-sm text-ocean-950">No instructors match "${escapeHtml(appState.instructorSearchQuery)}"</p>
+                  <p class="font-display font-bold text-sm text-ocean-800">No instructors match "${escapeHtml(appState.instructorSearchQuery)}"</p>
                   <button type="button" id="clearInstructorSearchBtn" class="px-4 py-1.5 rounded-xl bg-ocean-100 hover:bg-ocean-200 text-ocean-900 text-xs font-extrabold">
                     Clear Search
                   </button>
@@ -4767,7 +4767,7 @@
                             />
                             <div class="min-w-0 flex-1">
                               <div class="flex flex-wrap items-center justify-between gap-1.5">
-                                <h3 class="font-display font-extrabold text-sm sm:text-base text-ocean-950 break-words">${escapeHtml(emp.name)}</h3>
+                                <h3 class="font-display font-extrabold text-sm sm:text-base text-ocean-800 break-words">${escapeHtml(emp.name)}</h3>
                                 ${isSelected
                                   ? `<span class="px-2 py-0.5 rounded-full bg-cyan-600 text-white text-[10px] font-extrabold uppercase tracking-wide flex-shrink-0">Selected</span>`
                                   : `<span class="px-2 py-0.5 rounded-full bg-ocean-50 text-ocean-600 text-[10px] font-bold flex-shrink-0">Select</span>`
@@ -4798,7 +4798,7 @@
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-[11px] font-extrabold uppercase">Weekly Auto-Fill &amp; Slot Scheduler</span>
-                    <h2 class="font-display text-lg font-extrabold text-ocean-950">Schedule Lessons with ${escapeHtml(instructor.name)}</h2>
+                    <h2 class="font-display text-lg font-extrabold text-ocean-800">Schedule Lessons with ${escapeHtml(instructor.name)}</h2>
                   </div>
                   <p class="text-xs text-ocean-600 mt-1">
                     Pick a 15-minute start time in the Hourly Schedule below, and toggle weekly days (Sun–Sat) to auto-fill consecutive weeks up to your <strong>${activeDurationCredits} × ${activeDurationMins}min</strong> credit(s).
@@ -4843,7 +4843,7 @@
                           data-weekly-day="${idx}"
                           class="px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${
                             active
-                              ? 'bg-ocean-950 text-white border-ocean-950 shadow-sm'
+                              ? 'bg-ocean-800 text-white border-ocean-800 shadow-sm'
                               : 'bg-white text-ocean-800 border-ocean-200 hover:bg-ocean-100'
                           }"
                         >
@@ -4891,7 +4891,7 @@
                       >
                         ‹
                       </button>
-                      <h2 class="font-display text-base sm:text-xl font-extrabold text-ocean-950 break-words">${escapeHtml(viewMonthTitle)} — ${escapeHtml(instructor.name)}</h2>
+                      <h2 class="font-display text-base sm:text-xl font-extrabold text-ocean-800 break-words">${escapeHtml(viewMonthTitle)} — ${escapeHtml(instructor.name)}</h2>
                       <button
                         type="button"
                         id="nextCalendarMonthBtn"
@@ -4931,7 +4931,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-ocean-100">
                   <div class="min-w-0 flex-1">
                     <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-700 block">Day Hourly Schedule (${escapeHtml(instructor.name)})</span>
-                    <h3 class="font-display text-lg sm:text-xl font-extrabold text-ocean-950 mt-0.5 leading-snug">
+                    <h3 class="font-display text-lg sm:text-xl font-extrabold text-ocean-800 mt-0.5 leading-snug">
                       ${escapeHtml(selectedDateFormatted)}
                     </h3>
                     <p class="text-xs text-ocean-800 mt-0.5">Click any hour to reveal 15-minute start slots.</p>
@@ -4959,7 +4959,7 @@
                     <span class="px-3 py-1 rounded-full bg-cyan-100 text-cyan-800 text-xs font-extrabold uppercase">Client Feedback</span>
                     <span class="px-2.5 py-0.5 rounded-full bg-ocean-100 text-ocean-800 text-[11px] font-bold">${remainingReviews} of 5 lifetime reviews remaining</span>
                   </div>
-                  <h2 class="font-display text-2xl font-extrabold text-ocean-950 mt-2">Submit a Review</h2>
+                  <h2 class="font-display text-2xl font-extrabold text-ocean-800 mt-2">Submit a Review</h2>
                   <p class="text-xs sm:text-sm text-ocean-600 mt-1 mb-5">
                     Share your experience with Swim with  (up to 5 lifetime reviews per client account). Choose 1 to 5 stars—your exact star rating will display on the marquee once approved by Admin.
                   </p>
@@ -5341,7 +5341,7 @@
                 class="w-full p-3.5 rounded-2xl border-2 border-ocean-100 hover:border-cyan-500 bg-ocean-50/50 hover:bg-cyan-50/70 text-left transition flex items-center justify-between gap-2"
               >
                 <div>
-                  <p class="font-display font-extrabold text-sm text-ocean-950">${item.durationMins}-Minute Class (${item.count} left)</p>
+                  <p class="font-display font-extrabold text-sm text-ocean-800">${item.durationMins}-Minute Class (${item.count} left)</p>
                   <p class="text-[11px] text-ocean-600">${startTimeLabel} – ${endTimeLabel}</p>
                 </div>
                 <span class="px-3 py-1.5 rounded-xl bg-ocean-600 text-white text-xs font-extrabold shadow-sm">Select</span>
@@ -5434,7 +5434,7 @@
           const slotDur = slot.durationMins || durationMins;
           return `
           <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-ocean-100">
-            <span class="font-bold text-ocean-950">#${i + 1} • ${slot.dayName}, ${slot.shortDateLabel} (${slotDur}m)</span>
+            <span class="font-bold text-ocean-800">#${i + 1} • ${slot.dayName}, ${slot.shortDateLabel} (${slotDur}m)</span>
             <span class="font-semibold text-emerald-700">${formatRangeForViewer(slot.dateStr, slot.startMins, slotDur, getInstructorIana(instructor))}</span>
           </div>
         `;
@@ -5908,7 +5908,7 @@
           return `
             <section class="py-12 w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8">
               <div class="bg-white rounded-3xl p-8 text-center shadow-md border border-ocean-100">
-                <h1 class="font-display text-2xl font-extrabold text-ocean-950">No Active Employee Profile</h1>
+                <h1 class="font-display text-2xl font-extrabold text-ocean-800">No Active Employee Profile</h1>
                 <p class="text-sm text-ocean-600 mt-2">Your employee listing is currently inactive. Please contact the Owner / Admin.</p>
               </div>
             </section>
@@ -5987,15 +5987,15 @@
                       : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900">Hidden Pending Admin Activation</span>`
                     }
                   </div>
-                  <h1 class="font-display text-2xl font-extrabold text-ocean-950 mt-1">${escapeHtml(emp.name)}</h1>
+                  <h1 class="font-display text-2xl font-extrabold text-ocean-800 mt-1">${escapeHtml(emp.name)}</h1>
                   <p class="text-xs text-ocean-600">ZIP: <strong>${escapeHtml(empZip)}</strong> • ${escapeHtml(emp.locationLabel)} • Timezone: <strong>${escapeHtml(emp.timezone)}</strong></p>
                 </div>
               </div>
 
               <form id="employeeZipUpdateForm" class="flex items-center gap-2 bg-cyan-50/80 px-3.5 py-2 rounded-2xl border border-cyan-200">
                 <label for="employeePortalZipInput" class="text-xs font-bold text-ocean-800">Work ZIP:</label>
-                <input type="text" id="employeePortalZipInput" maxlength="5" pattern="\\d{5}" value="${escapeHtml(empZip)}" class="w-20 px-2.5 py-1 rounded-lg border border-ocean-200 bg-white text-xs font-extrabold text-ocean-950 focus:outline-none focus:border-cyan-500" />
-                <button type="submit" class="px-3 py-1.5 rounded-xl bg-ocean-950 hover:bg-ocean-800 text-white text-xs font-extrabold transition">
+                <input type="text" id="employeePortalZipInput" maxlength="5" pattern="\\d{5}" value="${escapeHtml(empZip)}" class="w-20 px-2.5 py-1 rounded-lg border border-ocean-200 bg-white text-xs font-extrabold text-ocean-800 focus:outline-none focus:border-cyan-500" />
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-ocean-800 hover:bg-ocean-800 text-white text-xs font-extrabold transition">
                   Save ZIP
                 </button>
               </form>
@@ -6007,7 +6007,7 @@
                 <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-emerald-200 flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Earnings Ledger</span>
-                    <h2 class="font-display text-lg font-extrabold text-ocean-950 mt-1">Earned &amp; Unpaid (Finished Lessons)</h2>
+                    <h2 class="font-display text-lg font-extrabold text-ocean-800 mt-1">Earned &amp; Unpaid (Finished Lessons)</h2>
                     <p class="text-xs text-ocean-600">
                       Finished lessons not yet paid: <strong>${payoutData.lessonCount} lesson(s) (${payoutData.hours.toFixed(2)} hrs)</strong> @ <strong>$${payoutData.rate.toFixed(2)}/hr</strong>
                     </p>
@@ -6025,7 +6025,7 @@
                 <div class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-4">
                   <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 class="font-display text-lg font-extrabold text-ocean-950">My Open Availability &amp; Working Hours</h2>
+                      <h2 class="font-display text-lg font-extrabold text-ocean-800">My Open Availability &amp; Working Hours</h2>
                       <p class="text-xs text-ocean-600 mt-0.5">Set individual shift hours per day or apply the same hours to multiple days. Changes require Admin approval.</p>
                     </div>
                     <button
@@ -6042,7 +6042,7 @@
                       const cfg = getEmployeeDaySchedule(emp, idx);
                       return `
                         <div class="p-2.5 rounded-2xl border ${cfg.active ? 'bg-cyan-50/70 border-cyan-200' : 'bg-slate-50 border-slate-200 opacity-75'} text-center">
-                          <span class="block text-xs font-extrabold ${cfg.active ? 'text-ocean-950' : 'text-slate-500'}">${lbl}</span>
+                          <span class="block text-xs font-extrabold ${cfg.active ? 'text-ocean-800' : 'text-slate-500'}">${lbl}</span>
                           <span class="block text-[11px] font-semibold mt-1 ${cfg.active ? 'text-cyan-800' : 'text-slate-400'}">
                             ${cfg.active ? `${formatMinutesTo12Hour(cfg.startHour * 60)} – ${formatMinutesTo12Hour(cfg.endHour * 60)}` : 'Off Duty'}
                           </span>
@@ -6061,7 +6061,7 @@
 
                 <!-- Scheduled Lessons (Synced with Client's Pool Address, Age & Skill Level) -->
                 <div class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100">
-                  <h2 class="font-display text-xl font-extrabold text-ocean-950 mb-1">My Scheduled Lessons</h2>
+                  <h2 class="font-display text-xl font-extrabold text-ocean-800 mb-1">My Scheduled Lessons</h2>
                   <p class="text-xs text-ocean-600 mb-1">Click any appointment to view client details, shared notes, or cancel an upcoming booking. Lessons disappear here once they have finished.</p>
                   <p class="text-[11px] text-ocean-800 mb-5">Times are shown in your detected time zone: <strong>${escapeHtml(getViewerZoneLabel())}</strong></p>
 
@@ -6083,7 +6083,7 @@
                                 <span class="text-xs font-bold text-cyan-700">${escapeHtml(formatDateForViewer(bk.date, bk.startMins, getInstructorIana(emp)))} • ${formatRangeForViewer(bk.date, bk.startMins, bk.durationMins, getInstructorIana(emp))} (${bk.durationMins}m)</span>
                                 ${isPastBooking ? `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[10px] font-extrabold uppercase">Past Lesson</span>` : ''}
                               </div>
-                              <h3 class="font-display font-bold text-lg text-ocean-950">${escapeHtml(client ? client.name : bk.clientName)}</h3>
+                              <h3 class="font-display font-bold text-lg text-ocean-800">${escapeHtml(client ? client.name : bk.clientName)}</h3>
                               <p class="text-xs text-ocean-600">${escapeHtml(clientSkillDisplay)}</p>
                             </div>
                             <div class="flex items-center gap-3">
@@ -6112,7 +6112,7 @@
                                   </div>
                                   <form data-add-note-client="${client.id}" data-add-note-author="${escapeHtml(emp.name)}" class="flex gap-2 pt-1">
                                     <input type="text" required placeholder="Add progress note visible to all instructors..." class="flex-1 px-3 py-2 rounded-xl border border-ocean-200 text-xs" />
-                                    <button type="submit" class="px-4 py-2 rounded-xl bg-ocean-950 text-white text-xs font-bold hover:bg-ocean-800">Add Note</button>
+                                    <button type="submit" class="px-4 py-2 rounded-xl bg-ocean-800 text-white text-xs font-bold hover:bg-ocean-800">Add Note</button>
                                   </form>
                                 </div>
                               ` : ''}
@@ -6138,7 +6138,7 @@
               <!-- Right Col: Bio & Profile Picture Editor -->
               <div class="space-y-6">
                 <div class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100">
-                  <h2 class="font-display text-lg font-extrabold text-ocean-950 mb-1">Profile &amp; Bio Editor</h2>
+                  <h2 class="font-display text-lg font-extrabold text-ocean-800 mb-1">Profile &amp; Bio Editor</h2>
                   <p class="text-xs text-ocean-600 mb-4">Update your profile picture via URL or file/photo library upload, and edit your bio (max 250 characters).</p>
 
                   <form id="employeeProfileEditForm" data-emp-id="${emp.id}" class="space-y-4">
@@ -6396,7 +6396,7 @@
                 data-wh-bulk-day="${idx}"
                 class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${
                   active
-                    ? 'bg-ocean-950 text-white border-ocean-950'
+                    ? 'bg-ocean-800 text-white border-ocean-800'
                     : 'bg-white text-ocean-800 border-ocean-200 hover:bg-ocean-100'
                 }"
               >
@@ -6424,15 +6424,15 @@
               <div class="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl border ${cfg.active ? 'bg-white border-ocean-200' : 'bg-slate-50 border-slate-200 opacity-75'}">
                 <label class="flex items-center gap-2.5 cursor-pointer min-w-[130px]">
                   <input type="checkbox" data-wh-day-active="${d}" ${cfg.active ? 'checked' : ''} class="w-4 h-4 accent-cyan-600 rounded" />
-                  <span class="font-display font-bold text-xs sm:text-sm text-ocean-950">${dayName}</span>
+                  <span class="font-display font-bold text-xs sm:text-sm text-ocean-800">${dayName}</span>
                 </label>
 
                 <div class="flex items-center gap-2 flex-1 justify-end">
-                  <select data-wh-day-start="${d}" ${!cfg.active ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-950 disabled:bg-slate-100 disabled:text-slate-400">
+                  <select data-wh-day-start="${d}" ${!cfg.active ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-800 disabled:bg-slate-100 disabled:text-slate-400">
                     ${buildHourOptionsHtml(cfg.startHour)}
                   </select>
                   <span class="text-xs font-bold text-ocean-400">to</span>
-                  <select data-wh-day-end="${d}" ${!cfg.active ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-950 disabled:bg-slate-100 disabled:text-slate-400">
+                  <select data-wh-day-end="${d}" ${!cfg.active ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-800 disabled:bg-slate-100 disabled:text-slate-400">
                     ${buildHourOptionsHtml(cfg.endHour)}
                   </select>
                 </div>
@@ -7070,7 +7070,7 @@
               return `
               <div class="flex items-center justify-between gap-2 bg-ocean-50 border border-ocean-100 rounded-xl px-3 py-2 text-xs">
                 <div class="min-w-0">
-                  <span class="font-extrabold text-ocean-950">$${payoutCentsToStr(p.amount_cents)}</span>
+                  <span class="font-extrabold text-ocean-800">$${payoutCentsToStr(p.amount_cents)}</span>
                   <span class="text-ocean-800"> · ${p.lesson_count} lesson(s) · ${new Date(p.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${escapeHtml(adj)}</span>
                   <span class="block text-[10px] text-ocean-400 truncate">${escapeHtml([p.method, p.reference].filter(Boolean).join(' · '))}${p.adjustment_reason ? ' · Reason: ' + escapeHtml(p.adjustment_reason) : ''}${p.status === 'void' ? ' · VOID: ' + escapeHtml(p.void_reason || '') : ''}</span>
                 </div>
@@ -7603,7 +7603,7 @@
         overlay.className = 'fixed inset-0 z-[300] flex items-center justify-center bg-black/50 px-4';
         overlay.innerHTML = `
           <div role="alertdialog" aria-modal="true" aria-labelledby="adminConfirmTitle" class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-red-200 space-y-4">
-            <h3 id="adminConfirmTitle" class="font-display text-xl font-extrabold text-ocean-950">Are you sure?</h3>
+            <h3 id="adminConfirmTitle" class="font-display text-xl font-extrabold text-ocean-800">Are you sure?</h3>
             <p class="text-sm text-ocean-800 leading-relaxed">${escapeHtml(message)}</p>
             <div class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
               <button type="button" id="adminConfirmNo" class="px-5 py-2.5 rounded-xl border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-900 text-xs font-extrabold transition">Cancel</button>
@@ -7767,7 +7767,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Client Profile</span>
-                <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Superuser Edit: ${escapeHtml(cli.name)}</h2>
+                <h2 class="font-display text-xl font-extrabold text-ocean-800 mt-1">Superuser Edit: ${escapeHtml(cli.name)}</h2>
                 <p class="text-xs text-cyan-700 font-semibold">${escapeHtml(cli.email)}</p>
               </div>
               <button type="button" data-promote-client-id="${cli.id}" class="px-3.5 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-800 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap">
@@ -7790,13 +7790,13 @@
               <div class="flex flex-wrap items-end gap-2">
                 <div>
                   <label for="adminBonusDurationSelect" class="block text-[10px] font-bold uppercase text-ocean-800 mb-1">Lesson length</label>
-                  <select id="adminBonusDurationSelect" class="px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-950">
+                  <select id="adminBonusDurationSelect" class="px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-800">
                     ${durations.map(d => `<option value="${d}" ${d === 30 ? 'selected' : ''}>${d} minutes</option>`).join('')}
                   </select>
                 </div>
                 <div>
                   <label for="adminBonusCountSelect" class="block text-[10px] font-bold uppercase text-ocean-800 mb-1">How many</label>
-                  <select id="adminBonusCountSelect" class="px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-950">
+                  <select id="adminBonusCountSelect" class="px-3 py-2 rounded-xl border border-ocean-200 bg-white text-xs font-bold text-ocean-800">
                     ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option value="${n}">${n}</option>`).join('')}
                   </select>
                 </div>
@@ -7856,9 +7856,9 @@
 
         return `
           <section class="py-6 md:py-10 w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8 space-y-8">
-            <div class="bg-gradient-to-r from-ocean-950 via-ocean-900 to-cyan-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-wrap items-center justify-between gap-4">
+            <div class="bg-gradient-to-r from-ocean-800 via-ocean-900 to-cyan-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-wrap items-center justify-between gap-4">
               <div>
-                <span class="px-3 py-1 rounded-full bg-amber-400 text-ocean-950 text-xs font-extrabold uppercase">Owner / Superuser Portal</span>
+                <span class="px-3 py-1 rounded-full bg-amber-400 text-ocean-800 text-xs font-extrabold uppercase">Owner / Superuser Portal</span>
                 <h1 class="font-display text-2xl sm:text-3xl font-extrabold mt-2">Team Operations, Payroll &amp; Superuser Overrides</h1>
                 <p class="text-xs sm:text-sm text-cyan-200 mt-1">Pay estimated or custom amounts whenever you choose • Control public visibility for each instructor card before clients can book them.</p>
               </div>
@@ -7882,7 +7882,7 @@
             <div data-admin-collapsible="payroll" class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-5">
               <div>
                 <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Payroll &amp; Public Visibility</span>
-                <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Instructors, Pay Rates &amp; Payouts</h2>
+                <h2 class="font-display text-xl font-extrabold text-ocean-800 mt-1">Instructors, Pay Rates &amp; Payouts</h2>
                 <p class="text-xs text-ocean-600 mt-0.5">Toggle <strong>Activate for Public View</strong> / <strong>Deactivate for Public View</strong> on any instructor card to show or hide their profile and schedule from clients.</p>
               </div>
 
@@ -7902,7 +7902,7 @@
                               <img src="${escapeHtml(emp.avatar)}" class="w-14 h-14 rounded-full object-cover object-top border-2 border-ocean-200 flex-shrink-0" />
                               <div class="min-w-0">
                                 <div class="flex items-center gap-2">
-                                  <h3 class="font-display font-bold text-ocean-950 truncate">${escapeHtml(emp.name)}</h3>
+                                  <h3 class="font-display font-bold text-ocean-800 truncate">${escapeHtml(emp.name)}</h3>
                                   <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 ${isPublicVisible ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
                                 </div>
                                 <p class="text-xs font-semibold text-cyan-700 truncate">${escapeHtml(emp.locationLabel)}</p>
@@ -7928,14 +7928,14 @@
                               min="0"
                               step="1"
                               value="${emp.hourlyRate}"
-                              class="w-24 px-2.5 py-1 rounded-lg border border-ocean-300 bg-white text-right font-extrabold text-ocean-950 focus:outline-none focus:border-cyan-500"
+                              class="w-24 px-2.5 py-1 rounded-lg border border-ocean-300 bg-white text-right font-extrabold text-ocean-800 focus:outline-none focus:border-cyan-500"
                             />
                           </div>
 
                           <div class="grid grid-cols-2 gap-2 bg-ocean-50 p-3 rounded-2xl border border-ocean-100 text-xs mb-3">
                             <div>
                               <span class="text-ocean-800 block">Unpaid Hours (finished)</span>
-                              <span class="font-extrabold text-ocean-950 text-base">${payoutInfo.hours.toFixed(2)} hrs (${payoutInfo.lessonCount})</span>
+                              <span class="font-extrabold text-ocean-800 text-base">${payoutInfo.hours.toFixed(2)} hrs (${payoutInfo.lessonCount})</span>
                             </div>
                             <div>
                               <span class="text-ocean-800 block">Owed To Instructor</span>
@@ -7991,12 +7991,12 @@
               <!-- Pending Working Hours Changes inside Payroll/Shift Management -->
               ${pendingHoursApprovals.length > 0 ? `
                 <div class="bg-cyan-50 border-2 border-cyan-300 rounded-2xl p-4 space-y-3">
-                  <h3 class="font-display text-base font-extrabold text-ocean-950">Pending Working Hours Changes (${pendingHoursApprovals.length})</h3>
+                  <h3 class="font-display text-base font-extrabold text-ocean-800">Pending Working Hours Changes (${pendingHoursApprovals.length})</h3>
                   <div class="grid md:grid-cols-2 gap-3">
                     ${pendingHoursApprovals.map(emp => `
                       <div class="bg-white rounded-2xl p-3.5 border border-cyan-200 flex flex-col justify-between gap-2.5">
                         <div>
-                          <p class="font-bold text-sm text-ocean-950">${escapeHtml(emp.name)}</p>
+                          <p class="font-bold text-sm text-ocean-800">${escapeHtml(emp.name)}</p>
                           <p class="text-xs text-ocean-800 mt-1"><strong>Requested:</strong> ${escapeHtml(formatEmployeeHoursSummary(emp.pendingDaySchedules))}</p>
                           <p class="text-[11px] text-ocean-400 mt-0.5"><strong>Current:</strong> ${escapeHtml(formatEmployeeHoursSummary(emp.daySchedules))}</p>
                         </div>
@@ -8017,7 +8017,7 @@
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span class="px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-[11px] font-extrabold uppercase">Role Management &amp; Directory</span>
-                  <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Client &amp; Employee Account Search Directory</h2>
+                  <h2 class="font-display text-xl font-extrabold text-ocean-800 mt-1">Client &amp; Employee Account Search Directory</h2>
                   <p class="text-xs text-ocean-600 mt-0.5">
                     Search first or last names of client accounts to view their connected email, promote any client to <strong>Employee</strong> (starts deactivated for public view until you activate them), or demote any employee back to a <strong>Client</strong> account.
                   </p>
@@ -8030,14 +8030,14 @@
                   id="adminAccountDirectorySearchInput"
                   value="${escapeHtml(appState.adminDirectorySearch)}"
                   placeholder="Search by first name, last name, or email (e.g., Alex, Rivera, Priya, Maya)..."
-                  class="w-full px-4 py-3 rounded-2xl border-2 border-ocean-200 bg-ocean-50/40 focus:bg-white focus:outline-none focus:border-cyan-500 text-sm font-semibold text-ocean-950"
+                  class="w-full px-4 py-3 rounded-2xl border-2 border-ocean-200 bg-ocean-50/40 focus:bg-white focus:outline-none focus:border-cyan-500 text-sm font-semibold text-ocean-800"
                 />
               </div>
 
               <div class="grid lg:grid-cols-2 gap-6">
                 <div class="rounded-2xl bg-ocean-50/70 border border-ocean-200 p-4 sm:p-5 space-y-3">
                   <div class="flex items-center justify-between">
-                    <h3 class="font-display font-extrabold text-base text-ocean-950">Client Accounts (${filteredClients.length})</h3>
+                    <h3 class="font-display font-extrabold text-base text-ocean-800">Client Accounts (${filteredClients.length})</h3>
                     <span class="text-[11px] font-bold text-ocean-800">Promote to Instructor (Starts Hidden)</span>
                   </div>
 
@@ -8048,7 +8048,7 @@
                         ${filteredClients.map(cli => `
                           <div data-open-profile-type="client" data-open-profile-id="${cli.id}" class="cursor-pointer hover:border-cyan-400 hover:bg-cyan-50/40 transition bg-white rounded-2xl p-3.5 border border-ocean-100 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                             <div class="min-w-0">
-                              <p class="font-display font-bold text-sm text-ocean-950 truncate">${escapeHtml(cli.name)}</p>
+                              <p class="font-display font-bold text-sm text-ocean-800 truncate">${escapeHtml(cli.name)}</p>
                               <p class="text-xs text-cyan-700 font-semibold truncate">${escapeHtml(cli.email)}</p>
                               <p class="text-[10px] text-ocean-400">Click to open full profile</p>
                             </div>
@@ -8069,7 +8069,7 @@
 
                 <div class="rounded-2xl bg-amber-50/60 border border-amber-200 p-4 sm:p-5 space-y-3">
                   <div class="flex items-center justify-between">
-                    <h3 class="font-display font-extrabold text-base text-ocean-950">Employee Accounts (${filteredEmployeesForDir.length})</h3>
+                    <h3 class="font-display font-extrabold text-base text-ocean-800">Employee Accounts (${filteredEmployeesForDir.length})</h3>
                     <span class="text-[11px] font-bold text-amber-800">Demote returns to Client role</span>
                   </div>
 
@@ -8085,7 +8085,7 @@
                               <img src="${escapeHtml(emp.avatar)}" alt="${escapeHtml(emp.name)}" class="w-9 h-9 rounded-full object-cover object-top border border-ocean-200 flex-shrink-0" />
                               <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
-                                  <p class="font-display font-bold text-sm text-ocean-950 truncate">${escapeHtml(emp.name)}</p>
+                                  <p class="font-display font-bold text-sm text-ocean-800 truncate">${escapeHtml(emp.name)}</p>
                                   <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${isPublicVisible ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">
                                     ${isPublicVisible ? 'Public' : 'Hidden'}
                                   </span>
@@ -8130,7 +8130,7 @@
                         ${selectedEmp.publicVisible !== false ? 'Public View: Activated' : 'Public View: Deactivated'}
                       </span>
                     </div>
-                    <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Superuser Edit: ${escapeHtml(selectedEmp.name)}</h2>
+                    <h2 class="font-display text-xl font-extrabold text-ocean-800 mt-1">Superuser Edit: ${escapeHtml(selectedEmp.name)}</h2>
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
                     <button
@@ -8188,7 +8188,7 @@
                     <label class="font-bold uppercase text-ocean-800 block mb-1">Bio (250 chars max)</label>
                     <textarea id="adminEmpBio" maxlength="250" rows="3" class="w-full px-3 py-2 rounded-xl border border-ocean-200">${escapeHtml(selectedEmp.bio)}</textarea>
                   </div>
-                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-ocean-950 text-white font-bold hover:bg-ocean-800">Save Superuser Changes</button>
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-ocean-800 text-white font-bold hover:bg-ocean-800">Save Superuser Changes</button>
                 </form>
 
                 <div class="pt-4 border-t border-ocean-100">
@@ -8212,7 +8212,7 @@
                       ${pendingApprovals.map(emp => `
                         <div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex flex-col justify-between gap-2.5">
                           <div>
-                            <p class="font-bold text-sm text-ocean-950">${escapeHtml(emp.name)}</p>
+                            <p class="font-bold text-sm text-ocean-800">${escapeHtml(emp.name)}</p>
                             <p class="text-xs text-ocean-800 mt-1"><strong>Requested Bio:</strong> "${escapeHtml(emp.pendingBio || emp.bio)}"</p>
                             ${emp.pendingSpecialty ? `<p class="text-xs text-ocean-800 mt-1"><strong>Requested Specialty:</strong> "${escapeHtml(emp.pendingSpecialty)}"</p>` : ''}
                             ${emp.pendingAvatar ? `<p class="text-[11px] text-cyan-700 mt-1 truncate"><strong>New Photo:</strong> ${escapeHtml(emp.pendingAvatar)}</p>` : ''}
@@ -8234,7 +8234,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span class="px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-[11px] font-extrabold uppercase">Client Reviews Moderation</span>
-                  <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Pending Client Portal Reviews (${appState.pendingClientReviews.length})</h2>
+                  <h2 class="font-display text-xl font-extrabold text-ocean-800 mt-1">Pending Client Portal Reviews (${appState.pendingClientReviews.length})</h2>
                 </div>
                 <span class="text-xs text-ocean-800">Edit any review before approving it into the "What Swimmers &amp; Parents Say" marquee.</span>
               </div>
@@ -8254,7 +8254,7 @@
                           </div>
                           <div>
                             <label class="block font-bold uppercase text-ocean-800 mb-1">Star Rating (1–5)</label>
-                            <select id="editRevRating_${rev.id}" class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white font-bold text-ocean-950">
+                            <select id="editRevRating_${rev.id}" class="w-full px-3 py-2 rounded-xl border border-ocean-200 bg-white font-bold text-ocean-800">
                               ${[1, 2, 3, 4, 5].map(s => `<option value="${s}" ${revStars === s ? 'selected' : ''}>${'★'.repeat(s)} (${s} Star${s === 1 ? '' : 's'})</option>`).join('')}
                             </select>
                           </div>
@@ -8288,7 +8288,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span class="px-2.5 py-0.5 rounded-lg bg-red-100 text-red-800 text-[11px] font-extrabold uppercase">Cancellation Log • 3-Day Auto-Retention</span>
-                  <h2 class="font-display text-xl font-extrabold text-ocean-950 mt-1">Lesson Cancellations</h2>
+                  <h2 class="font-display text-xl font-extrabold text-ocean-800 mt-1">Lesson Cancellations</h2>
                   <p class="text-xs text-ocean-600 mt-0.5">Logs both Employee and Admin cancellations. Each log automatically disappears 3 days after being logged.</p>
                 </div>
                 <span class="text-xs font-bold text-red-700 bg-red-50 px-3 py-1 rounded-full border border-red-200">
@@ -8511,7 +8511,7 @@
           <section class="py-10 md:py-14 w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8">
             <div class="mb-8">
               <span class="text-xs font-bold uppercase tracking-widest text-cyan-700">Direct Route (#secret-unlocked-page)</span>
-              <h1 class="font-display text-3xl font-extrabold text-ocean-950 mt-1">Swim with Stars — Visual Archive</h1>
+              <h1 class="font-display text-3xl font-extrabold text-ocean-800 mt-1">Swim with Stars — Visual Archive</h1>
               <p class="text-xs text-ocean-600 mt-1">10 photographs in rows and columns with captions below each image. Click any photograph to open its detail view.</p>
             </div>
 
@@ -8522,7 +8522,7 @@
                     <img src="${escapeHtml(photo.img)}" alt="${escapeHtml(photo.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   </div>
                   <div class="p-3.5 space-y-1">
-                    <p class="font-display font-bold text-xs sm:text-sm text-ocean-950 group-hover:text-cyan-700 transition">${escapeHtml(photo.title)}</p>
+                    <p class="font-display font-bold text-xs sm:text-sm text-ocean-800 group-hover:text-cyan-700 transition">${escapeHtml(photo.title)}</p>
                     <p class="text-[11px] text-ocean-600 leading-snug">${escapeHtml(photo.caption)}</p>
                   </div>
                 </button>
