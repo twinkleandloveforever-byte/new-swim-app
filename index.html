@@ -184,6 +184,26 @@
     @media (max-height: 500px) {
       .hero-pill { display: none; }
     }
+    /* Dark hero theme */
+    .hero-dark { background-color: #2c0854; }
+    .hero-dark .hero-pill { background-color: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22); color: #fff; }
+    .hero-dark .hero-pill svg { color: #2ec5e8; }
+    .hero-dark .hero-title, .hero-dark p { color: #fff; }
+    .hero-dark .hero-title span { color: #2ec5e8; }
+    .hero-dark .hero-cta { background-color: #7c34e8; }
+    .hero-dark .hero-cta:hover { background-color: #6d28d9; }
+    .hero-fade { height: clamp(140px, 24vh, 260px); background: linear-gradient(180deg, #2c0854, #fff); }
+    header.nav-dark a[data-action="navigate-public"] span,
+    header.nav-dark #mainHeaderNav [data-scroll-section],
+    header.nav-dark #mobileMenuBtn,
+    header.nav-dark #accountHeaderBtn,
+    header.nav-dark #accountHeaderBtn svg { color: #fff; }
+    header.nav-dark #mobileMenu [data-scroll-section] { color: #4d0084; }
+    header.nav-dark #mobileMenuBtn,
+    header.nav-dark #accountHeaderBtn { background-color: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.25); }
+    header.nav-dark #mainHeaderNav [data-scroll-section]:hover,
+    header.nav-dark #accountHeaderBtn:hover { background-color: rgba(255, 255, 255, 0.16); }
+    header.nav-dark #mobileMenu [data-scroll-section]:hover { background-color: #f3e8ff; }
   </style>
 </head>
 <body class="bg-slate-50 text-ocean-800 antialiased selection:bg-cyan-200 selection:text-ocean-800 overflow-x-hidden max-w-full">
@@ -3913,7 +3933,7 @@
 
         return `
           <!-- HERO SECTION -->
-          <section id="home" class="relative bg-gradient-to-br from-ocean-50 via-cyan-50 to-white pt-3 sm:pt-4 pb-8 md:pb-12 overflow-hidden border-b border-ocean-100 w-full">
+          <section id="home" class="hero-dark relative pt-3 sm:pt-4 pb-8 md:pb-12 overflow-hidden w-full">
             <div class="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8">
               <div class="text-center w-full max-w-4xl mx-auto">
                 <div class="hero-pill inline-flex items-center gap-2 bg-cyan-100 text-cyan-800 px-4 py-1 rounded-full text-xs sm:text-sm font-bold mb-2">
@@ -3933,7 +3953,7 @@
                   <span class="block text-teal-600">In Your Own Pool</span>
                 </h1>
 
-                <button type="button" id="heroGetStartedBtn" class="hero-cta w-full max-w-3xl mx-auto px-4 rounded-2xl bg-ocean-600 hover:bg-ocean-800 text-white font-extrabold text-lg sm:text-2xl shadow-xl shadow-ocean-800/25 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
+                <button type="button" id="heroGetStartedBtn" class="hero-cta w-full max-w-3xl mx-auto px-4 rounded-full bg-ocean-600 hover:bg-ocean-800 text-white font-extrabold text-lg sm:text-2xl shadow-xl shadow-ocean-800/25 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
                   <span>Get Started — Create Account</span>
                   <i data-lucide="arrow-right" class="w-6 h-6 flex-shrink-0"></i>
                 </button>
@@ -3944,6 +3964,8 @@
               </div>
             </div>
           </section>
+
+          <div class="hero-fade" aria-hidden="true"></div>
 
           <!-- ABOUT & CERTIFICATIONS + ZIP COVERAGE CHECKER -->
           <section id="about" class="py-14 md:py-20 bg-white border-b border-ocean-100 w-full">
@@ -8621,9 +8643,31 @@
             </div>
           `;
         }
+        syncHeroTheme();
+      }
+
+      // Header matches the dark hero at the top of the homepage and fades to white on scroll
+      function syncHeroTheme() {
+        const header = document.querySelector('header');
+        if (!header) return;
+        const hero = document.querySelector('#appMain #home');
+        if (!hero) {
+          header.classList.remove('nav-dark');
+          header.style.backgroundColor = '';
+          header.style.borderColor = '';
+          return;
+        }
+        const span = Math.max(hero.offsetHeight - header.offsetHeight, 1);
+        const t = Math.min(Math.max((window.scrollY - span * 0.5) / (span * 0.5), 0), 1);
+        const mix = (from, to) => Math.round(from + (to - from) * t);
+        header.style.backgroundColor = `rgba(${mix(44, 255)}, ${mix(8, 255)}, ${mix(84, 255)}, ${1 - 0.05 * t})`;
+        header.style.borderColor = `rgba(${mix(255, 233)}, ${mix(255, 213)}, 255, ${0.14 + 0.86 * t})`;
+        header.classList.toggle('nav-dark', t < 0.5);
       }
 
       function bindStaticShellEvents() {
+        window.addEventListener('scroll', syncHeroTheme, { passive: true });
+        window.addEventListener('resize', syncHeroTheme);
         document.querySelectorAll('[data-action="navigate-public"]').forEach(el => {
           el.addEventListener('click', (e) => {
             e.preventDefault();
