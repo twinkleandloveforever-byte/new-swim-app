@@ -169,6 +169,18 @@
     }
     .hero-title { font-size: clamp(1.5rem, min(7.4vw, 6vh), 3.5rem); }
     .hero-cta { min-height: clamp(52px, 10vh, 88px); }
+    /* Phones: the hero fills the whole first screen so the next section stays out of view */
+    @media (max-width: 767px) {
+      #home {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: calc(100vh - 69px);
+        min-height: calc(100svh - 69px);
+      }
+      #home .hero-title { margin-top: 1.25rem; margin-bottom: 1.25rem; }
+      #home p { margin-top: 1.5rem; }
+    }
     @media (max-height: 500px) {
       .hero-pill { display: none; }
     }
