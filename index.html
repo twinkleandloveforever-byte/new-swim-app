@@ -162,9 +162,10 @@
     /* Homepage hero: sized by screen height so the call to action shows without scrolling */
     .hero-logo {
       width: auto;
+      height: auto;
       max-width: 100%;
-      height: clamp(72px, 63vh, 440px);
-      height: clamp(72px, 63svh, 440px);
+      max-height: 63vh;
+      max-height: min(63svh, 440px);
     }
     .hero-title { font-size: clamp(1.5rem, min(7.4vw, 6vh), 3.5rem); }
     .hero-cta { min-height: clamp(52px, 10vh, 88px); }
