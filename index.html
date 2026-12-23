@@ -190,9 +190,13 @@
     .hero-dark .hero-pill svg { color: #2ec5e8; }
     .hero-dark .hero-title, .hero-dark p { color: #fff; }
     .hero-dark .hero-title span { color: #2ec5e8; }
-    .hero-dark .hero-cta { background-color: #7c34e8; }
-    .hero-dark .hero-cta:hover { background-color: #6d28d9; }
-    .hero-fade { height: clamp(140px, 24vh, 260px); background: linear-gradient(180deg, #290640, #fff); }
+    .hero-dark .hero-cta { background-color: #2ec5e8; }
+    .hero-dark .hero-cta:hover { background-color: #22b0d1; }
+    @media (min-width: 768px) {
+      .hero-dark .hero-cta { max-width: 30rem; }
+    }
+    /* Wave divider: the purple strip behind the top edge prevents a hairline seam */
+    .hero-wave { display: block; width: 100%; height: clamp(44px, 8vw, 120px); margin-top: -1px; background: linear-gradient(#290640 0 4px, #fff 4px); }
     header.nav-dark a[data-action="navigate-public"] span,
     header.nav-dark #mainHeaderNav [data-scroll-section],
     header.nav-dark #mobileMenuBtn,
@@ -217,9 +221,7 @@
       <div class="flex flex-nowrap items-center justify-between min-h-[4.25rem] py-2 gap-2 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <!-- Brand Logo -->
         <a href="#public" data-action="navigate-public" class="flex items-center gap-2.5 group flex-shrink-0 lg:justify-self-start">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 to-ocean-600 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
-            <i data-lucide="waves" class="w-5 h-5"></i>
-          </div>
+          <img src="https://i.postimg.cc/nzWbdhYz/Gemini-Generated-Image-aeb2e7de3763f004.png" alt="Swim with Stars" class="w-24 h-11 object-cover object-[50%_53%] flex-shrink-0 group-hover:scale-105 transition-transform" />
           <div class="hidden md:block">
 
           </div>
@@ -3964,7 +3966,9 @@
             </div>
           </section>
 
-          <div class="hero-fade" aria-hidden="true"></div>
+          <svg class="hero-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="#290640" d="M0 0H1440V60C1200 120 960 120 720 70C480 20 240 20 0 70Z"/>
+          </svg>
 
           <!-- ABOUT & CERTIFICATIONS + ZIP COVERAGE CHECKER -->
           <section id="about" class="py-14 md:py-20 bg-white border-b border-ocean-100 w-full">
@@ -8659,7 +8663,7 @@
         const span = Math.max(hero.offsetHeight - header.offsetHeight, 1);
         const t = Math.min(Math.max((window.scrollY - span * 0.5) / (span * 0.5), 0), 1);
         const mix = (from, to) => Math.round(from + (to - from) * t);
-        header.style.backgroundColor = `rgba(${mix(44, 255)}, ${mix(8, 255)}, ${mix(84, 255)}, ${1 - 0.05 * t})`;
+        header.style.backgroundColor = `rgba(${mix(41, 255)}, ${mix(6, 255)}, ${mix(64, 255)}, ${1 - 0.05 * t})`;
         header.style.borderColor = `rgba(${mix(255, 233)}, ${mix(255, 213)}, 255, ${0.14 + 0.86 * t})`;
         header.classList.toggle('nav-dark', t < 0.5);
       }
