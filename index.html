@@ -8671,19 +8671,36 @@
         if (key !== poolPhotoLoadedFor || Date.now() - poolPhotoLoadedAt > 60000) refreshPoolPhotos();
       }
 
+      function picturesPerRow() {
+        return window.innerWidth >= 1024 ? 5 : window.innerWidth >= 640 ? 4 : 2;
+      }
+
       function renderCollageTiles() {
         const photos = appState.collagePhotos;
         if (!photos.length) {
           return '<p class="py-10 text-center text-sm text-ocean-600">Pictures from our swimmers will appear here soon.</p>';
         }
-        // Columns keep every picture in its original shape: nothing is cropped
-        const columns = photos.length === 1 ? 'columns-1 max-w-xl mx-auto' : photos.length === 2 ? 'columns-2 max-w-4xl mx-auto' : 'columns-2 md:columns-3';
-        return `<div class="${columns} gap-3 sm:gap-5">${photos.map(photo => `
-          <figure class="break-inside-avoid mb-3 sm:mb-5">
-            <img src="${escapeHtml(photo.url)}" alt="Photo from the pool deck" loading="lazy" class="block w-full h-auto rounded-3xl shadow-lg" />
-          </figure>
-        `).join('')}</div>`;
+        // Each picture's width follows its own shape, so a row shares one height and nothing is cropped
+        const perRow = picturesPerRow();
+        let html = '';
+        for (let i = 0; i < photos.length; i += perRow) {
+          const row = photos.slice(i, i + perRow);
+          const spacer = row.length < perRow ? `<div style="flex: ${(perRow - row.length) / 2} 1 0%"></div>` : '';
+          html += `<div class="flex items-start gap-2 sm:gap-3">${spacer}${row.map(photo => `
+            <figure class="min-w-0" style="flex: 1 1 0%">
+              <img src="${escapeHtml(photo.url)}" alt="Photo from the pool deck" class="block w-full h-auto rounded-2xl shadow-md" onload="this.parentNode.style.flex = (this.naturalWidth / this.naturalHeight) + ' 1 0%'" />
+            </figure>
+          `).join('')}${spacer}</div>`;
+        }
+        return `<div data-per-row="${perRow}" class="space-y-2 sm:space-y-3">${html}</div>`;
       }
+
+      window.addEventListener('resize', () => {
+        const rows = document.querySelector('#poolCollageGrid [data-per-row]');
+        if (rows && Number(rows.getAttribute('data-per-row')) !== picturesPerRow()) {
+          document.getElementById('poolCollageGrid').innerHTML = renderCollageTiles();
+        }
+      });
 
       function renderPoolPhotoSubmitCard(extraClass = '') {
         return `
@@ -8754,37 +8771,23 @@
         });
       }
 
-      // Keeps the original shape and as much quality as the 5 MB upload limit allows.
+      // Keeps the original shape. Saves at up to 2048px and slightly reduced quality to save storage.
       // Re-saving as JPEG also strips location data from the original file.
       function preparePoolPhoto(file) {
         return new Promise((resolve, reject) => {
           const url = URL.createObjectURL(file);
           const img = new Image();
           img.onload = () => {
-            // 16 million pixels is the largest canvas iPhones can draw
-            let scale = Math.min(1, Math.sqrt(16000000 / (img.naturalWidth * img.naturalHeight)));
-            let quality = 0.95;
+            const scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
             const canvas = document.createElement('canvas');
-            const encode = () => {
-              canvas.width = Math.round(img.naturalWidth * scale);
-              canvas.height = Math.round(img.naturalHeight * scale);
-              const ctx = canvas.getContext('2d');
-              ctx.fillStyle = '#fff';
-              ctx.fillRect(0, 0, canvas.width, canvas.height);
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              canvas.toBlob(blob => {
-                if (blob && blob.size > 5000000) {
-                  if (quality > 0.89) quality -= 0.03;
-                  else scale *= 0.9;
-                  encode();
-                  return;
-                }
-                URL.revokeObjectURL(url);
-                if (blob) resolve(blob);
-                else reject(new Error('Could not process picture'));
-              }, 'image/jpeg', quality);
-            };
-            encode();
+            canvas.width = Math.round(img.naturalWidth * scale);
+            canvas.height = Math.round(img.naturalHeight * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not process picture')), 'image/jpeg', 0.85);
           };
           img.onerror = () => {
             URL.revokeObjectURL(url);
