@@ -360,7 +360,7 @@
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-7 border border-ocean-100 my-auto space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <span id="checkoutModeBadge" class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Demo Checkout</span>
+          <span id="checkoutModeBadge" class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Secure Checkout</span>
           <h3 class="font-display text-xl font-extrabold text-ocean-800 mt-1">Lesson Package Checkout</h3>
         </div>
         <button type="button" id="closeDemoPaymentModalBtn" class="text-ocean-400 hover:text-ocean-800 p-1 rounded-lg hover:bg-ocean-50 font-bold text-sm">
@@ -371,27 +371,18 @@
       <div id="demoPaymentSummaryBox" class="bg-ocean-50 border border-ocean-200 rounded-2xl p-4 space-y-1 text-xs"></div>
 
       <form id="demoPaymentForm" class="space-y-3">
-        <div>
-          <label class="block text-[11px] font-bold uppercase text-ocean-800 mb-1">Cardholder Name</label>
-          <input type="text" id="demoCardHolder" required value="Demo Swimmer" class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 text-sm" />
+        <p id="checkoutModeDisclaimer" class="text-xs text-ocean-800 leading-relaxed"></p>
+        <div id="billingCardLine" class="hidden rounded-xl border border-ocean-200 px-3 py-2 text-xs text-ocean-800 flex flex-wrap items-center justify-between gap-2">
+          <span id="billingCardLabel" class="font-bold"></span>
+          <span class="flex gap-3">
+            <button type="button" id="billingChangeCardBtn" class="font-bold text-ocean-600 hover:underline">Change card</button>
+            <button type="button" id="billingRemoveCardBtn" class="font-bold text-red-600 hover:underline">Remove</button>
+          </span>
         </div>
-        <div>
-          <label class="block text-[11px] font-bold uppercase text-ocean-800 mb-1">Card Number</label>
-          <input type="text" id="demoCardNumber" required value="4242 •••• •••• 4242" class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 text-sm font-mono" />
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-bold uppercase text-ocean-800 mb-1">Expiry</label>
-            <input type="text" id="demoCardExpiry" required value="12/28" class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 text-sm font-mono" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold uppercase text-ocean-800 mb-1">CVC</label>
-            <input type="text" id="demoCardCvc" required value="424" class="w-full px-3.5 py-2 rounded-xl border border-ocean-200 text-sm font-mono" />
-          </div>
-        </div>
-        <p id="checkoutModeDisclaimer" class="text-[11px] text-ocean-800">
-          Simulated demo checkout until Stripe keys are pasted — purchased lessons are added directly to your account balance.
-        </p>
+        <label class="flex items-start gap-2 text-xs text-ocean-800">
+          <input type="checkbox" id="billingTermsCheckbox" required class="mt-0.5" />
+          <span>All sales are final except billing errors or lessons we can't provide; unused lessons stay as credit.</span>
+        </label>
         <div class="flex gap-2.5 pt-1">
           <button type="button" id="cancelDemoPaymentBtn" class="flex-1 py-2.5 rounded-xl border border-ocean-200 text-ocean-800 font-bold text-xs hover:bg-ocean-50">
             Back
@@ -795,7 +786,7 @@
           reminderWindowToleranceMins: 15
         },
         stripe: {
-          publishableKey: '',
+          publishableKey: 'pk_test_51UpFq9AyAfuoflbQNKAK0H6ZcIWuC7Jq5JOSfEBxjcPlE1ALllBoCr5qc1q5HZ1KOFtpjUcddPdnW4urqBCH7dG7006zvdLy4K',
           checkoutEdgeFunctionName: 'create-stripe-checkout'
         }
       };
@@ -3153,6 +3144,7 @@
         selectedLessonDurationMins: 30,
         pendingSlotForDurationChoice: null,
         pendingDemoPackage: null,
+        billing: null,
         clientLifetimeReviewsByAccount: {},
         selectedReviewStars: 5,
         waiverSigned: false,
@@ -3718,23 +3710,213 @@
       async function handleDemoPaymentSubmit(e) {
         e.preventDefault();
         const pkg = appState.pendingDemoPackage;
-        if (!pkg) return;
+        const terms = document.getElementById('billingTermsCheckbox');
+        const button = document.getElementById('confirmDemoPaymentBtn');
+        if (!pkg || !terms?.checked || button.disabled) return;
 
-        // Stripe: replace this demo grant. Send only pkg.lookupKey to a server function that opens
-        // Checkout, and add credits from the Stripe webhook, never from the browser.
-        const activeClientId = getActiveClientId();
-        await adjustClientLessonsByDuration(activeClientId, pkg.durationMins, pkg.classes);
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Please wait...';
+        pkg.requestId = pkg.requestId || newBillingRequestId();
+        const result = await callBilling({
+          action: 'buy',
+          lookupKey: pkg.lookupKey,
+          accepted: true,
+          requestId: pkg.requestId,
+          returnUrl: getBillingReturnUrl()
+        });
+        button.disabled = false;
+        button.textContent = label;
+
+        if (result.url) {
+          closeDemoPaymentModal();
+          goToStripe(result.url);
+          return;
+        }
+        if (result.declined) {
+          pkg.requestId = null;
+          closeDemoPaymentModal();
+          await refreshBilling();
+          showDeclinedCardDialog(result.message);
+          return;
+        }
+        if (!result.ok) {
+          showToast('Payment Not Completed', result.error || 'Please try again.', 'error');
+          return;
+        }
         appState.selectedLessonDurationMins = pkg.durationMins;
         appState.pendingDemoPackage = null;
         closeDemoPaymentModal();
+        await refreshBilling();
         updateHeaderUI();
         renderApp();
-
         showToast(
-          'Package Credited!',
-          `Added +${pkg.classes} × ${pkg.durationMins}min class credit(s) (${pkg.label}) to your balance. You can now book your lessons!`,
+          'Payment Complete',
+          `Added +${pkg.classes} x ${pkg.durationMins}min lesson credit(s). You can now book your lessons!`,
           'success'
         );
+      }
+
+      // Billing: cards are entered and stored on Stripe only; the "billing" server function does all charging
+      function newBillingRequestId() {
+        return window.crypto?.randomUUID
+          ? window.crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+      }
+
+      function getBillingReturnUrl() {
+        return window.location.origin + window.location.pathname;
+      }
+
+      async function callBilling(body) {
+        if (!supabaseClient) return { error: 'Payments are unavailable while offline.' };
+        try {
+          const { data, error } = await supabaseClient.functions.invoke('billing', { body });
+          if (!error) return data || { error: 'No response from the payment server.' };
+          let message = '';
+          try {
+            message = (await error.context.json()).error;
+          } catch (parseErr) {
+            console.warn('Billing error response was not readable:', parseErr);
+          }
+          return { error: message || 'The payment server could not be reached. Please try again.' };
+        } catch (err) {
+          console.warn('Billing request failed:', err);
+          return { error: 'The payment server could not be reached. Please try again.' };
+        }
+      }
+
+      async function refreshBilling() {
+        const user = appState.currentUser;
+        if (!supabaseClient || !user || user.role !== 'client' || !isUuid(user.id)) return null;
+        try {
+          const [cardRes, purchaseRes, profileRes] = await Promise.all([
+            supabaseClient.from('billing_customers').select('*').eq('user_id', user.id).maybeSingle(),
+            supabaseClient.from('package_purchases').select('id,status').eq('user_id', user.id),
+            supabaseClient.from('profiles').select('lessons_left,lesson_balances').eq('id', user.id).maybeSingle()
+          ]);
+          const row = profileRes.data;
+          if (row?.lesson_balances && typeof row.lesson_balances === 'object') {
+            appState.clientLessonBreakdownById[user.id] = { ...row.lesson_balances };
+            getClientLessonsLeft(user.id);
+          }
+          if (cardRes.error || purchaseRes.error) return null;
+          appState.billing = { userId: user.id, card: cardRes.data, purchases: purchaseRes.data || [] };
+          return appState.billing;
+        } catch (err) {
+          console.warn('Unable to load billing details:', err);
+          return null;
+        }
+      }
+
+      function isClientBookingPaused() {
+        const billing = appState.billing;
+        return !!billing && billing.userId === appState.currentUser?.id && !!billing.card?.bookings_paused;
+      }
+
+      // Stripe's page refuses to load inside a frame (e.g. a site builder preview), so open it in a new tab there
+      function goToStripe(url) {
+        if (window.self === window.top) {
+          window.location.assign(url);
+          return;
+        }
+        showBillingDialog('Continue to Stripe', 'Stripe opens in a new tab to keep your card details secure.', 'Open secure page', () => {
+          window.open(url, '_blank', 'noopener');
+        });
+      }
+
+      function showBillingDialog(title, message, actionLabel, onAction) {
+        document.getElementById('billingDialogOverlay')?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'billingDialogOverlay';
+        overlay.className = 'fixed inset-0 z-[300] flex items-center justify-center bg-black/50 px-4';
+        overlay.innerHTML = `
+          <div role="alertdialog" aria-modal="true" aria-labelledby="billingDialogTitle" class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-ocean-100 space-y-4">
+            <h3 id="billingDialogTitle" class="font-display text-xl font-extrabold text-ocean-800">${escapeHtml(title)}</h3>
+            <p class="text-sm text-ocean-800 leading-relaxed">${escapeHtml(message)}</p>
+            <div class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+              <button type="button" data-billing-close class="px-5 py-2.5 rounded-xl border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-900 text-xs font-extrabold">Not now</button>
+              <button type="button" data-billing-action class="px-5 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-800 text-white text-xs font-extrabold shadow-md">${escapeHtml(actionLabel)}</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+        overlay.querySelector('[data-billing-close]').addEventListener('click', () => overlay.remove());
+        overlay.querySelector('[data-billing-action]').addEventListener('click', () => {
+          overlay.remove();
+          onAction();
+        });
+      }
+
+      async function startCardUpdate() {
+        const result = await callBilling({ action: 'update_card', returnUrl: getBillingReturnUrl() });
+        if (result.url) {
+          goToStripe(result.url);
+          return;
+        }
+        showToast('Card Not Updated', result.error || 'Please try again.', 'error');
+      }
+
+      function showDeclinedCardDialog(reason) {
+        const paused = isClientBookingPaused();
+        showBillingDialog(
+          'Card Declined',
+          (paused
+            ? 'Your card was declined, so new bookings are paused. Update your payment method and it will be charged right away for your package.'
+            : 'Your card was declined and you were not charged. Update your payment method, then choose your package again.')
+            + (reason ? ` (${reason})` : ''),
+          'Update payment method',
+          startCardUpdate
+        );
+      }
+
+      async function removeSavedCard() {
+        const result = await callBilling({ action: 'remove_card' });
+        if (!result.ok) {
+          showToast('Card Not Removed', result.error || 'Please try again.', 'error');
+          return;
+        }
+        showToast('Card Removed', 'Your saved card was removed.', 'success');
+        await refreshBilling();
+        renderCheckoutDetails();
+      }
+
+      // Runs once the client is signed in: loads billing state and finishes a return from Stripe
+      let billingReturnBusy = false;
+
+      async function resumeBilling() {
+        if (appState.currentUser?.role !== 'client') return;
+        await refreshBilling();
+        const sessionId = new URLSearchParams(window.location.search).get('billing_session');
+        if (!sessionId || billingReturnBusy) return;
+        billingReturnBusy = true;
+        showToast('Confirming With Stripe', 'One moment...', 'info');
+        const result = await callBilling({ action: 'complete', sessionId });
+        billingReturnBusy = false;
+        if (!result.ok && !result.declined) {
+          showToast('Not Confirmed Yet', `${result.error || 'Please try again.'} Reload this page to retry.`, 'error');
+          return;
+        }
+        history.replaceState(null, '', window.location.pathname + window.location.hash);
+        await refreshBilling();
+        updateHeaderUI();
+        renderApp();
+        if (result.declined) {
+          showDeclinedCardDialog(result.message);
+        } else if (result.later) {
+          showBillingDialog(
+            'Card Saved, Lessons Added',
+            `You have not been charged. $${(result.charged / 100).toFixed(2)} will be charged to this card after your first lesson from this package has ended.`,
+            'Book a lesson',
+            () => {}
+          );
+        } else if (result.fixed !== undefined) {
+          showToast('Payment Complete', 'Your payment went through and booking is open again.', 'success');
+        } else if (result.cardSaved) {
+          showToast('Card Saved', 'Your payment method was updated.', 'success');
+        } else if (!result.repeat) {
+          showToast('Payment Complete', 'Your lesson credits were added.', 'success');
+        }
       }
 
       async function logoutUser() {
@@ -3868,18 +4050,6 @@
         appState.pendingDemoPackage = pkgSelection;
         closeLessonPackagesModal();
 
-        const stripeLive = isValidKey(API_CONFIG.stripe.publishableKey);
-        const modeBadge = document.getElementById('checkoutModeBadge');
-        const disclaimer = document.getElementById('checkoutModeDisclaimer');
-        if (modeBadge) {
-          modeBadge.textContent = stripeLive ? 'Stripe Checkout Connected' : 'Demo Checkout';
-        }
-        if (disclaimer) {
-          disclaimer.textContent = stripeLive
-            ? 'Connected to Stripe — your lesson credits will be added immediately upon checkout confirmation.'
-            : 'Simulated demo checkout until Stripe publishable key is added in API_CONFIG — purchased lessons are added directly to your account balance.';
-        }
-
         const summaryBox = document.getElementById('demoPaymentSummaryBox');
         if (summaryBox) {
           summaryBox.innerHTML = `
@@ -3893,12 +4063,41 @@
           `;
         }
 
-        const holderInput = document.getElementById('demoCardHolder');
-        if (holderInput && appState.currentUser?.name) {
-          holderInput.value = appState.currentUser.name;
-        }
-
+        document.getElementById('billingTermsCheckbox').checked = false;
+        renderCheckoutDetails(true);
         document.getElementById('demoPaymentModal').classList.remove('hidden');
+        refreshBilling().then(() => renderCheckoutDetails());
+      }
+
+      function renderCheckoutDetails(loading = false) {
+        const pkg = appState.pendingDemoPackage;
+        const note = document.getElementById('checkoutModeDisclaimer');
+        const button = document.getElementById('confirmDemoPaymentBtn');
+        const cardLine = document.getElementById('billingCardLine');
+        if (!pkg || !note || !button || !cardLine) return;
+        const billing = !loading && appState.billing?.userId === appState.currentUser?.id ? appState.billing : null;
+        cardLine.classList.add('hidden');
+        button.disabled = !billing;
+        if (!billing) {
+          note.textContent = loading ? 'Loading your payment details...' : 'Payment details could not be loaded. Close this window and try again.';
+          button.textContent = 'Continue';
+          return;
+        }
+        const card = billing.card?.stripe_payment_method_id ? billing.card : null;
+        if (card) {
+          document.getElementById('billingCardLabel').textContent = `Saved card: ${String(card.card_brand || 'card').toUpperCase()} ending ${card.card_last4 || '----'}`;
+          cardLine.classList.remove('hidden');
+        }
+        if (billing.purchases.length === 0) {
+          note.textContent = `You are not charged today. Save your card on Stripe's secure page and your lessons are added. $${pkg.total} is charged after your first lesson from this package has ended.`;
+          button.textContent = 'Save card & get lessons';
+        } else if (card) {
+          note.textContent = `Your saved card is charged $${pkg.total} as soon as you click Pay.`;
+          button.textContent = `Pay $${pkg.total} now`;
+        } else {
+          note.textContent = `Enter your card on Stripe's secure page. $${pkg.total} is charged right away.`;
+          button.textContent = 'Continue to payment';
+        }
       }
 
       function closeDemoPaymentModal() {
@@ -5178,6 +5377,10 @@
       }
 
       function handleClientBookNowClick() {
+        if (isClientBookingPaused()) {
+          showDeclinedCardDialog();
+          return;
+        }
         const activeClientId = getActiveClientId();
         const availableLessons = getClientLessonsLeft(activeClientId);
         if (availableLessons === 0) {
@@ -5422,6 +5625,10 @@
       // 9. "BOOK NOW" CONFIRMATION MODAL + CLIENT/MINOR & EMPLOYEE ONE-TIME WAIVERS
       // =========================================================================
       function openBookNowConfirmationModal() {
+        if (isClientBookingPaused()) {
+          showDeclinedCardDialog();
+          return;
+        }
         const activeClientId = getActiveClientId();
         const availableLessons = getClientLessonsLeft(activeClientId);
         if (availableLessons === 0) {
@@ -5503,8 +5710,15 @@
                 .single();
 
               if (error) {
-                showToast('Booking Conflict', error.message || 'That slot is no longer available.', 'error');
+                const cardDeclined = String(error.message || '').includes('CARD_DECLINED');
+                if (!cardDeclined) {
+                  showToast('Booking Conflict', error.message || 'That slot is no longer available.', 'error');
+                }
                 await hydrateAllDataFromSupabase();
+                if (cardDeclined) {
+                  await refreshBilling();
+                  showDeclinedCardDialog();
+                }
                 return;
               }
               if (data) {
@@ -8933,6 +9147,8 @@
         document.getElementById('closeDemoPaymentModalBtn')?.addEventListener('click', closeDemoPaymentModal);
         document.getElementById('cancelDemoPaymentBtn')?.addEventListener('click', closeDemoPaymentModal);
         document.getElementById('demoPaymentForm')?.addEventListener('submit', handleDemoPaymentSubmit);
+        document.getElementById('billingChangeCardBtn')?.addEventListener('click', startCardUpdate);
+        document.getElementById('billingRemoveCardBtn')?.addEventListener('click', removeSavedCard);
 
         document.getElementById('closeDurationPickerModalBtn')?.addEventListener('click', closeDurationPickerModal);
         document.getElementById('cancelDurationPickerBtn')?.addEventListener('click', closeDurationPickerModal);
@@ -9010,7 +9226,7 @@
         if (['client', 'employee', 'admin'].includes(cleanHash)) {
           if (!appState.currentUser) {
             appState.currentView = 'public';
-            history.replaceState(null, '', window.location.pathname);
+            history.replaceState(null, '', window.location.pathname + window.location.search);
           } else if (appState.currentUser.role !== cleanHash) {
             appState.currentView = appState.currentUser.role;
             history.replaceState(null, '', `#${appState.currentUser.role}`);
@@ -9049,6 +9265,7 @@
               renderApp();
               checkPendingOneTimeWaivers();
             }
+            resumeBilling();
           }
         });
 
@@ -9061,8 +9278,10 @@
               updateHeaderUI();
               renderApp();
               checkPendingOneTimeWaivers();
+              setTimeout(resumeBilling, 0);
             }
           } else if (event === 'SIGNED_OUT') {
+            appState.billing = null;
             appState.currentUser = null;
             appState.currentView = 'public';
             updateHeaderUI();
