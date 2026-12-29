@@ -4160,31 +4160,8 @@
                 </h2>
               </div>
 
-              <div class="grid grid-cols-2 md:grid-cols-12 gap-3 sm:gap-5 auto-rows-[160px] sm:auto-rows-[210px]">
-                ${appState.collagePhotos.map((photo, idx) => {
-                  const layoutClasses = [
-                    'col-span-2 md:col-span-5 row-span-2 rounded-3xl md:-rotate-1',
-                    'col-span-1 md:col-span-4 row-span-1 rounded-3xl md:translate-y-2',
-                    'col-span-1 md:col-span-3 row-span-2 rounded-[2rem] md:rotate-1',
-                    'col-span-2 md:col-span-4 row-span-1 rounded-2xl md:-translate-y-1',
-                    'col-span-1 md:col-span-4 row-span-1 rounded-[2rem] md:rotate-1',
-                    'col-span-1 md:col-span-5 row-span-1 rounded-3xl md:-rotate-1'
-                  ][idx % 6];
-
-                  return `
-                    <figure class="${layoutClasses} group relative overflow-hidden shadow-lg hover:shadow-2xl border-4 border-ocean-50 bg-ocean-100 transition-all duration-300 hover:scale-[1.02] hover:z-10">
-                      <img
-                        src="${escapeHtml(photo.url)}"
-                        alt="${escapeHtml(photo.caption)}"
-                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div class="absolute inset-0 bg-gradient-to-t from-ocean-800/75 via-ocean-800/15 to-transparent opacity-85 group-hover:opacity-95 transition-opacity"></div>
-                      <figcaption class="absolute bottom-3 left-3.5 right-3.5 text-white font-display font-bold text-xs sm:text-sm leading-snug drop-shadow">
-                        ${escapeHtml(photo.caption)}
-                      </figcaption>
-                    </figure>
-                  `;
-                }).join('')}
+              <div id="poolCollageGrid" class="grid grid-cols-2 md:grid-cols-12 gap-3 sm:gap-5 auto-rows-[160px] sm:auto-rows-[210px]">
+                ${renderCollageTiles()}
               </div>
             </div>
           </section>
@@ -4980,6 +4957,7 @@
             </div>
 
             <!-- SUBMIT A REVIEW SECTION AT VERY BOTTOM OF CLIENT PORTAL -->
+            <div class="flex flex-col lg:flex-row lg:items-start gap-6">
             ${remainingReviews > 0 ? `
               <div class="lg:w-3/5 bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-ocean-100">
                 <div class="max-w-3xl">
@@ -5040,6 +5018,8 @@
                 </div>
               </div>
             ` : ''}
+            ${renderPoolPhotoSubmitCard('w-full lg:flex-1')}
+            </div>
           </section>
         `;
       }
@@ -6213,6 +6193,7 @@
                     Public directory visibility, role promotions, and demotions are managed in the Owner / Admin Portal.
                   </div>
                 </div>
+                ${renderPoolPhotoSubmitCard()}
               </div>
             </div>
           </section>
@@ -7805,6 +7786,8 @@
 
             ${renderStaffClientProfileForm(cli)}
 
+            <div data-pool-slot="user" data-pool-user="${cli.id}"></div>
+
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="font-bold text-xs uppercase text-emerald-900">Award Bonus Classes</h4>
@@ -8254,6 +8237,7 @@
                     </div>
                   </div>
                 ` : ''}
+                <div data-pool-slot="user" data-pool-user="${selectedEmp.id}"></div>
               </div>
             ` : ''}
 
@@ -8309,6 +8293,14 @@
                   </div>
                 `
               }
+            </div>
+
+            <div data-admin-collapsible="photos" class="bg-white rounded-3xl p-6 shadow-md border border-ocean-100 space-y-4">
+              <div>
+                <h2 class="font-display text-xl font-extrabold text-ocean-800">Picture Approvals</h2>
+                <p class="text-xs text-ocean-600 mt-0.5">Approve pictures for the homepage collage, or deny to delete them.</p>
+              </div>
+              <div data-pool-slot="queue" class="space-y-3"></div>
             </div>
 
             <!-- 7. LOWEST SECTION: LESSON CANCELLATION LOGS (AUTO-EXPIRES AFTER 3 DAYS) -->
@@ -8637,7 +8629,224 @@
           `;
         }
         syncHeroTheme();
+        syncPoolPhotoUI();
       }
+
+      // Picture submissions: private bucket "pool-photos"; only admin-approved pictures are public
+      let poolPhotoLoadedFor = null;
+      let poolPhotoLoadedAt = 0;
+
+      async function refreshPoolPhotos() {
+        if (!supabaseClient) return;
+        const user = appState.currentUser;
+        const key = user?.id || 'visitor';
+        poolPhotoLoadedFor = key;
+        poolPhotoLoadedAt = Date.now();
+        try {
+          const cols = user ? 'id,storage_path,status,created_at,user_id,submitter_name' : 'id,storage_path,status,created_at';
+          const { data, error } = await supabaseClient.from('pool_photos').select(cols).order('created_at', { ascending: false });
+          if (error) throw error;
+          let rows = data || [];
+          if (rows.length) {
+            const signed = await supabaseClient.storage.from('pool-photos').createSignedUrls(rows.map(r => r.storage_path), 3600);
+            if (signed.error) throw signed.error;
+            rows = rows.map((r, i) => ({ ...r, url: signed.data[i]?.signedUrl })).filter(r => r.url);
+          }
+          if (poolPhotoLoadedFor !== key) return;
+          appState.poolPhotos = rows;
+          appState.collagePhotos = rows.filter(r => r.status === 'approved').map(r => ({ url: r.url, caption: '' }));
+          fillPoolPhotoSlots();
+        } catch (err) {
+          console.warn('Picture load warning:', err);
+        }
+      }
+
+      function syncPoolPhotoUI() {
+        const key = appState.currentUser?.id || 'visitor';
+        if (key !== poolPhotoLoadedFor) appState.poolPhotos = [];
+        fillPoolPhotoSlots();
+        if (key !== poolPhotoLoadedFor || Date.now() - poolPhotoLoadedAt > 60000) refreshPoolPhotos();
+      }
+
+      function renderCollageTiles() {
+        const photos = appState.collagePhotos;
+        if (!photos.length) {
+          return '<p class="col-span-2 md:col-span-12 self-center text-center text-sm text-ocean-600">Pictures from our swimmers will appear here soon.</p>';
+        }
+        // Every row adds up to 12 columns (rows of 3 or 2), so there are no gaps or stretched strips
+        const n = photos.length;
+        const sizes = [];
+        for (let left = n; left > 0;) {
+          const size = left === 4 || left === 2 ? 2 : Math.min(3, left);
+          sizes.push(size);
+          left -= size;
+        }
+        const patterns = { 3: [[5, 4, 3], [3, 5, 4], [4, 3, 5]], 2: [[7, 5], [5, 7]], 1: [[6]] };
+        const spans = sizes.flatMap((size, row) => patterns[size][row % patterns[size].length]);
+        const spanClass = { 3: 'md:col-span-3', 4: 'md:col-span-4', 5: 'md:col-span-5', 6: 'md:col-span-6 md:col-start-4', 7: 'md:col-span-7' };
+        const shapes = ['rounded-3xl', 'rounded-2xl', 'rounded-[2rem]'];
+        return photos.map((photo, idx) => {
+          const span = spans[idx];
+          const mobile = n % 2 === 1 && idx === n - 1 ? 'col-span-2' : 'col-span-1';
+          const tall = n < 3 ? 'row-span-2' : 'row-span-1';
+          return `
+            <figure class="${mobile} ${spanClass[span]} ${tall} ${shapes[idx % 3]} relative overflow-hidden shadow-lg border-4 border-ocean-50 bg-ocean-100">
+              <img src="${escapeHtml(photo.url)}" alt="Photo from the pool deck" loading="lazy" class="w-full h-full object-cover" />
+            </figure>
+          `;
+        }).join('');
+      }
+
+      function renderPoolPhotoSubmitCard(extraClass = '') {
+        return `
+          <div class="${extraClass} bg-white rounded-3xl p-6 shadow-md border border-ocean-100">
+            <h2 class="font-display text-lg font-extrabold text-ocean-800 mb-1">Submit a picture for us!</h2>
+            <p class="text-xs text-ocean-600 mb-4">Approved pictures appear on our homepage under Moments from the Pool Deck.</p>
+            <form data-pool-form class="space-y-3">
+              <input type="file" accept="image/*" required class="block w-full text-xs text-ocean-800 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-ocean-100 file:text-ocean-800 file:font-bold" />
+              <label class="flex items-start gap-2 text-xs text-ocean-800">
+                <input type="checkbox" required class="mt-0.5" />
+                <span>I have permission to share this picture publicly, including a parent or guardian's permission for anyone under 18.</span>
+              </label>
+              <button type="submit" class="w-full py-3 rounded-xl bg-ocean-600 hover:bg-ocean-800 text-white font-bold text-xs shadow-md transition">Send for Approval</button>
+            </form>
+            <p data-pool-slot="mine" class="text-[11px] text-amber-800 font-semibold mt-3"></p>
+          </div>
+        `;
+      }
+
+      function renderPoolPhotoReviewList(rows, emptyText) {
+        if (!rows.length) return `<p class="text-xs text-ocean-600">${emptyText}</p>`;
+        return `<div class="grid grid-cols-2 md:grid-cols-4 gap-3">${rows.map(r => `
+          <div class="rounded-2xl border border-ocean-200 p-2 space-y-2">
+            <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(r.url)}" alt="Submitted picture" class="w-full h-32 object-cover rounded-xl" /></a>
+            <p class="text-[11px] font-bold text-ocean-800 truncate">${escapeHtml(r.submitter_name || 'Unknown')} • ${r.status === 'approved' ? 'Published' : 'Pending'}</p>
+            <div class="flex gap-2">
+              ${r.status === 'pending' ? `<button type="button" data-pool-approve="${r.id}" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Approve</button>` : ''}
+              <button type="button" data-pool-remove="${r.id}" class="flex-1 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-[11px] font-bold">${r.status === 'pending' ? 'Deny' : 'Remove'}</button>
+            </div>
+          </div>
+        `).join('')}</div>`;
+      }
+
+      function fillPoolPhotoSlots() {
+        const all = appState.poolPhotos || [];
+        const user = appState.currentUser;
+        const grid = document.getElementById('poolCollageGrid');
+        if (grid) grid.innerHTML = renderCollageTiles();
+
+        document.querySelectorAll('[data-pool-slot]').forEach(slot => {
+          const kind = slot.getAttribute('data-pool-slot');
+          if (kind === 'mine') {
+            const count = all.filter(r => r.status === 'pending' && r.user_id === user?.id).length;
+            slot.textContent = count ? `${count} picture(s) awaiting approval.` : '';
+          } else if (user?.role === 'admin' && kind === 'queue') {
+            slot.innerHTML = renderPoolPhotoReviewList(all.filter(r => r.status === 'pending'), 'No pictures waiting for approval.')
+              + (all.some(r => r.status === 'approved')
+                ? `<h4 class="font-bold text-xs uppercase text-ocean-800 pt-2">On the homepage</h4>${renderPoolPhotoReviewList(all.filter(r => r.status === 'approved'), '')}`
+                : '');
+          } else if (user?.role === 'admin' && kind === 'user') {
+            const id = slot.getAttribute('data-pool-user');
+            slot.innerHTML = `<h4 class="font-bold text-xs uppercase text-ocean-800 mb-2">Pictures to Approve or Deny</h4>`
+              + renderPoolPhotoReviewList(all.filter(r => r.user_id === id && r.status === 'pending'), 'No pictures waiting from this person.');
+          }
+        });
+
+        document.querySelectorAll('[data-pool-form]').forEach(form => {
+          form.onsubmit = submitPoolPhoto;
+        });
+        document.querySelectorAll('[data-pool-approve]').forEach(btn => {
+          btn.onclick = () => approvePoolPhoto(btn.getAttribute('data-pool-approve'));
+        });
+        document.querySelectorAll('[data-pool-remove]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.getAttribute('data-pool-remove');
+            showAdminConfirm('This permanently deletes the picture.', 'Delete Picture', () => removePoolPhoto(id));
+          };
+        });
+      }
+
+      // Re-encodes to a smaller JPEG, which also strips location data from the original file
+      function preparePoolPhoto(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.naturalWidth * scale);
+            canvas.height = Math.round(img.naturalHeight * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not process picture')), 'image/jpeg', 0.85);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('This file type is not supported. Please use a JPG or PNG.'));
+          };
+          img.src = url;
+        });
+      }
+
+      async function submitPoolPhoto(e) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const user = appState.currentUser;
+        const file = form.querySelector('input[type="file"]').files[0];
+        const consent = form.querySelector('input[type="checkbox"]').checked;
+        if (!file || !consent) return;
+        if (!supabaseClient || !user || !isUuid(user.id)) {
+          showToast('Sign In Required', 'Please log in again to send a picture.', 'warning');
+          return;
+        }
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+          const blob = await preparePoolPhoto(file);
+          const path = `${user.id}/${crypto.randomUUID()}.jpg`;
+          const upload = await supabaseClient.storage.from('pool-photos').upload(path, blob, { contentType: 'image/jpeg' });
+          if (upload.error) throw upload.error;
+          const { error } = await supabaseClient.from('pool_photos').insert({ storage_path: path, consent, submitter_name: user.name });
+          if (error) {
+            await supabaseClient.storage.from('pool-photos').remove([path]);
+            throw new Error('Not saved. You can have up to 5 pictures awaiting approval.');
+          }
+          form.reset();
+          showToast('Picture Sent!', 'It will appear on the homepage once approved.', 'success');
+          await refreshPoolPhotos();
+        } catch (err) {
+          showToast('Upload Failed', err.message || 'Please try again.', 'error');
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function approvePoolPhoto(id) {
+        const { data, error } = await supabaseClient.from('pool_photos').update({ status: 'approved' }).eq('id', id).select('id');
+        if (error || !data?.length) {
+          showToast('Not Approved', 'The picture could not be approved. Please try again.', 'error');
+          return;
+        }
+        showToast('Picture Published', 'It is now on the homepage.', 'success');
+        await refreshPoolPhotos();
+      }
+
+      async function removePoolPhoto(id) {
+        const row = (appState.poolPhotos || []).find(r => r.id === id);
+        if (!row) return;
+        const file = await supabaseClient.storage.from('pool-photos').remove([row.storage_path]);
+        const { data, error } = file.error ? { error: file.error } : await supabaseClient.from('pool_photos').delete().eq('id', id).select('id');
+        if (error || !data?.length) {
+          showToast('Not Deleted', 'The picture could not be deleted. Please try again.', 'error');
+        } else {
+          showToast('Picture Deleted', 'The picture has been removed.', 'info');
+        }
+        await refreshPoolPhotos();
+      }
+
 
       // Header matches the dark hero at the top of the homepage and fades to white on scroll
       function syncHeroTheme() {
