@@ -29,14 +29,15 @@ function tools(env) {
     return text ? JSON.parse(text) : null;
   }
 
-  async function stripe(path, params, idempotencyKey) {
+  async function stripe(path, params, idempotencyKey, version) {
     if (!stripeKey) throw new Error('STRIPE_SECRET_KEY is not set');
     const res = await fetch(`https://api.stripe.com/v1/${path}`, {
       method: params ? 'POST' : 'GET',
       headers: {
         Authorization: `Bearer ${stripeKey}`,
         ...(params ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
-        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+        ...(version ? { 'Stripe-Version': version } : {})
       },
       body: params ? new URLSearchParams(params).toString() : undefined
     });
@@ -60,6 +61,8 @@ function tools(env) {
         payment_method: customer.stripe_payment_method_id,
         off_session: 'true',
         confirm: 'true',
+        'automatic_payment_methods[enabled]': 'true',
+        'automatic_payment_methods[allow_redirects]': 'never',
         description
       }, key);
       return intent.status === 'succeeded'
@@ -100,15 +103,19 @@ async function setupSession(t, user, customer, metadata, returnUrl) {
   if (back.protocol !== 'https:' && back.hostname !== 'localhost') throw new Error('Unsafe return address');
   back.search = '';
   back.hash = '';
-  return t.stripe('checkout/sessions', {
+  // The card form is shown inside our own page (Stripe's embedded form), so card numbers never reach us
+  const session = await t.stripe('checkout/sessions', {
     mode: 'setup',
+    ui_mode: 'embedded_page',
+    redirect_on_completion: 'if_required',
+    'allowed_payment_method_types[0]': 'card',
     currency: 'usd',
     customer: customer.stripe_customer_id,
-    success_url: `${back.href}?billing_session={CHECKOUT_SESSION_ID}`,
-    cancel_url: back.href,
+    return_url: `${back.href}?billing_session={CHECKOUT_SESSION_ID}`,
     'metadata[user_id]': user.id,
     ...Object.fromEntries(Object.entries(metadata).map(([k, v]) => [`metadata[${k}]`, v]))
-  });
+  }, null, '2026-09-30.endive');
+  return { clientSecret: session.client_secret, sessionId: session.id };
 }
 
 async function payNow(t, user, customer, price, key, sessionId) {
@@ -171,14 +178,12 @@ export async function handleClient(req, env) {
         return reply(await payNow(t, user, customer, price, `buy:${user.id}:${body.requestId}`));
       }
       await ensureCustomer();
-      const session = await setupSession(t, user, customer, { purpose: 'buy', lookup_key: price.lookup_key }, body.returnUrl);
-      return reply({ url: session.url });
+      return reply(await setupSession(t, user, customer, { purpose: 'buy', lookup_key: price.lookup_key }, body.returnUrl));
     }
 
     if (body.action === 'update_card') {
       await ensureCustomer();
-      const session = await setupSession(t, user, customer, { purpose: 'card' }, body.returnUrl);
-      return reply({ url: session.url });
+      return reply(await setupSession(t, user, customer, { purpose: 'card' }, body.returnUrl));
     }
 
     if (body.action === 'complete') {
