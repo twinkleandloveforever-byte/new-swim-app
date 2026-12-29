@@ -65,29 +65,12 @@
           },
           colors: {
             ocean: {
-              50: '#f8f2fc',
-              100: '#efe0fa',
-              200: '#dec0f5',
-              400: '#9c40d6',
-              500: '#7e1fb8',
-              600: '#650d9c',
-              700: '#58068f',
-              800: '#280430',
-              900: '#3c0066',
-              950: '#290047',
+              50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd', 400: '#38bdf8', 500: '#0ea5e9',
+              600: '#0284c7', 700: '#0369a1', 800: '#0c4a6e', 900: '#0c4a6e', 950: '#082f49',
             },
             cyan: {
-              50: '#f0faf9',
-              100: '#daf3f0',
-              200: '#b7e7e2',
-              300: '#89d5cd',
-              400: '#6cc8be',
-              500: '#56beb3',
-              600: '#42a398',
-              700: '#35847b',
-              800: '#2b6a63',
-              900: '#245751',
-              950: '#143632',
+              50: '#ecfeff', 100: '#cffafe', 200: '#a5f3fc', 300: '#67e8f9', 400: '#22d3ee', 500: '#06b6d4',
+              600: '#0891b2', 700: '#0e7490', 800: '#155e75', 900: '#164e63', 950: '#083344',
             },
           },
         },
@@ -128,9 +111,9 @@
 
     /* Custom Scrollbar & Toast Animation */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #f8f2fc; }
-    ::-webkit-scrollbar-thumb { background: #56beb3; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #280430; }
+    ::-webkit-scrollbar-track { background: #f0f9ff; }
+    ::-webkit-scrollbar-thumb { background: #06b6d4; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #0c4a6e; }
     @keyframes slideInRight {
       from { transform: translateX(100%); opacity: 0; }
       to { transform: translateX(0); opacity: 1; }
@@ -184,30 +167,20 @@
     @media (max-height: 500px) {
       .hero-pill { display: none; }
     }
-    /* Dark hero theme */
-    .hero-dark { background-color: #280430; }
-    .hero-dark .hero-pill { background-color: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22); color: #fff; }
-    .hero-dark .hero-pill svg { color: #2ec5e8; }
-    .hero-dark .hero-title, .hero-dark p { color: #fff; }
-    .hero-dark .hero-title span { color: #2ec5e8; }
-    .hero-dark .hero-cta { background-color: #2ec5e8; }
-    .hero-dark .hero-cta:hover { background-color: #22b0d1; }
+    /* Light hero theme matching swimwithsairy.com (class names kept) */
+    .hero-dark { background: linear-gradient(180deg, #f0f9ff, #e0f2fe); }
+    .hero-dark .hero-pill { background-color: #cffafe; color: #155e75; }
+    .hero-dark .hero-title { color: #0c4a6e; }
+    .hero-dark p { color: #0369a1; }
+    .sws-accent, .hero-dark .hero-title span { color: transparent; background-image: linear-gradient(90deg, #06b6d4, #0284c7); -webkit-background-clip: text; background-clip: text; }
+    .hero-dark .hero-title span { width: fit-content; margin-left: auto; margin-right: auto; }
+    .hero-dark .hero-cta { background-image: linear-gradient(90deg, #06b6d4, #0284c7); }
+    .hero-dark .hero-cta:hover { background-image: linear-gradient(90deg, #0891b2, #0369a1); }
     @media (min-width: 768px) {
       .hero-dark .hero-cta { max-width: 30rem; }
     }
-    /* Wave divider: the purple strip behind the top edge prevents a hairline seam */
-    .hero-wave { display: block; width: 100%; height: clamp(44px, 8vw, 120px); margin-top: -1px; background: linear-gradient(#280430 0 4px, #fff 4px); }
-    header.nav-dark a[data-action="navigate-public"] span,
-    header.nav-dark #mainHeaderNav [data-scroll-section],
-    header.nav-dark #mobileMenuBtn,
-    header.nav-dark #accountHeaderBtn,
-    header.nav-dark #accountHeaderBtn svg { color: #fff; }
-    header.nav-dark #mobileMenu [data-scroll-section] { color: #280430; }
-    header.nav-dark #mobileMenuBtn,
-    header.nav-dark #accountHeaderBtn { background-color: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.25); }
-    header.nav-dark #mainHeaderNav [data-scroll-section]:hover,
-    header.nav-dark #accountHeaderBtn:hover { background-color: rgba(255, 255, 255, 0.16); }
-    header.nav-dark #mobileMenu [data-scroll-section]:hover { background-color: #f3e8ff; }
+    /* Wave divider: the tinted strip behind the top edge prevents a hairline seam */
+    .hero-wave { display: block; width: 100%; height: clamp(44px, 8vw, 120px); margin-top: -1px; background: linear-gradient(#e0f2fe 0 4px, #fff 4px); }
   </style>
 </head>
 <body class="bg-slate-50 text-ocean-800 antialiased selection:bg-cyan-200 selection:text-ocean-800 overflow-x-hidden max-w-full">
@@ -355,17 +328,17 @@
         <div>
           <span class="px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-[11px] font-extrabold uppercase">Lesson Packages</span>
           <h3 class="font-display text-2xl font-extrabold text-ocean-800 mt-1">Choose Class Duration &amp; Bundle Size</h3>
-          <p class="text-xs text-ocean-600 mt-0.5">Select your preferred session length (30 to 240 min) and click any package tier to continue to checkout.</p>
+          <p class="text-xs text-ocean-600 mt-0.5">Select your preferred session length (30 min to 2 hours) and click any package tier to continue to checkout.</p>
         </div>
         <button type="button" id="closeLessonPackagesModalBtn" class="text-ocean-400 hover:text-ocean-800 p-1.5 rounded-xl hover:bg-ocean-50 font-bold text-sm">
           ✕
         </button>
       </div>
 
-      <!-- Class Duration Selector (30 to 240 min) -->
+      <!-- Class Duration Selector (30 min to 2 hours) -->
       <div>
         <span class="block text-xs font-extrabold uppercase tracking-wider text-ocean-800 mb-2">1. Select Class Duration:</span>
-        <div id="packageDurationButtons" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+        <div id="packageDurationButtons" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
       </div>
 
       <!-- Bundle Tiers Grid (1, 4, 8, 12, 16, 20 classes) -->
@@ -1805,27 +1778,41 @@
       const LESSON_DURATION_MINS = 30;
       const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
-      const PACKAGE_DURATIONS = [30, 60, 90, 120, 150, 180, 210, 240];
+      const PACKAGE_DURATIONS = [30, 45, 60, 90, 120];
       const PACKAGE_TIERS = [
-        { classes: 1, label: 'Single Class', discount: 0, badge: 'Starter' },
-        { classes: 4, label: '4-Class Pack', discount: 0.05, badge: 'Save 5%' },
-        { classes: 8, label: '8-Class Pack', discount: 0.10, badge: 'Popular • Save 10%' },
-        { classes: 12, label: '12-Class Pack', discount: 0.12, badge: 'Save 12%' },
-        { classes: 16, label: '16-Class Pack', discount: 0.15, badge: 'Save 15%' },
-        { classes: 20, label: '20-Class Pack', discount: 0.18, badge: 'Best Value • Save 18%' }
+        { classes: 1, label: 'Single Class', badge: 'Starter' },
+        { classes: 4, label: '4-Class Pack', badge: '' },
+        { classes: 8, label: '8-Class Pack', badge: 'Popular' },
+        { classes: 12, label: '12-Class Pack', badge: '' },
+        { classes: 16, label: '16-Class Pack', badge: '' },
+        { classes: 20, label: '20-Class Pack', badge: 'Best Value' }
       ];
 
-      function getPackageUnitPrice(durationMins) {
-        const base30Price = 45;
-        return Math.round((durationMins / 30) * base30Price);
+      // Package totals in US dollars: PACKAGE_PRICES[minutes][classes].
+      // Stripe: create one Price per entry, using getPackageLookupKey() as its lookup key.
+      const PACKAGE_PRICES = {
+        30: { 1: 55, 4: 208, 8: 404, 12: 588, 16: 756, 20: 910 },
+        45: { 1: 72, 4: 274, 8: 530, 12: 768, 16: 992, 20: 1200 },
+        60: { 1: 85, 4: 323, 8: 624, 12: 906, 16: 1168, 20: 1410 },
+        90: { 1: 120, 4: 456, 8: 880, 12: 1284, 16: 1648, 20: 2000 },
+        120: { 1: 155, 4: 588, 8: 1140, 12: 1656, 16: 2128, 20: 2580 }
+      };
+
+      function formatLessonLength(mins) {
+        return mins === 120 ? '2 hours' : `${mins} min`;
+      }
+
+      function getPackageLookupKey(durationMins, classes) {
+        return `lesson_${durationMins}min_${classes}pack`;
       }
 
       function computePackageTierQuote(durationMins, tier) {
-        const unitPrice = getPackageUnitPrice(durationMins);
+        const unitPrice = PACKAGE_PRICES[durationMins][1];
         const subtotal = unitPrice * tier.classes;
-        const total = Math.round(subtotal * (1 - tier.discount));
+        const total = PACKAGE_PRICES[durationMins][tier.classes];
+        const discount = 1 - total / subtotal;
         const perClassEffective = (total / tier.classes).toFixed(2);
-        return { unitPrice, subtotal, total, perClassEffective };
+        return { unitPrice, subtotal, total, discount, perClassEffective };
       }
 
       function getCurrentReferenceTime() {
@@ -3733,6 +3720,8 @@
         const pkg = appState.pendingDemoPackage;
         if (!pkg) return;
 
+        // Stripe: replace this demo grant. Send only pkg.lookupKey to a server function that opens
+        // Checkout, and add credits from the Stripe webhook, never from the browser.
         const activeClientId = getActiveClientId();
         await adjustClientLessonsByDuration(activeClientId, pkg.durationMins, pkg.classes);
         appState.selectedLessonDurationMins = pkg.durationMins;
@@ -3816,7 +3805,7 @@
                     : 'bg-ocean-50 text-ocean-800 border-ocean-200 hover:bg-ocean-100'
                 }"
               >
-                ${mins}m
+                ${formatLessonLength(mins)}
               </button>
             `;
           }).join('');
@@ -3837,12 +3826,12 @@
                 <div>
                   <div class="flex items-center justify-between gap-2 mb-1">
                     <span class="font-display font-extrabold text-base text-ocean-800">${escapeHtml(tier.label)}</span>
-                    <span class="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 text-[10px] font-extrabold">${escapeHtml(tier.badge)}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 text-[10px] font-extrabold">${escapeHtml([tier.badge, quote.discount > 0 ? `Save ${Math.round(quote.discount * 100)}%` : ''].filter(Boolean).join(' • '))}</span>
                   </div>
                   <p class="text-[11px] text-ocean-600">${activeDuration} min per class • $${quote.perClassEffective} / class</p>
                   <div class="mt-2.5 flex items-baseline gap-2">
-                    <span class="font-display text-2xl font-extrabold text-ocean-800">$${quote.total}</span>
-                    ${tier.discount > 0 ? `<span class="text-xs line-through text-ocean-400">$${quote.subtotal}</span>` : ''}
+                    <span class="font-display text-2xl font-extrabold text-ocean-800">$${quote.total.toLocaleString()}</span>
+                    ${quote.discount > 0 ? `<span class="text-xs line-through text-ocean-400">$${quote.subtotal.toLocaleString()}</span>` : ''}
                   </div>
                 </div>
                 <button
@@ -3866,6 +3855,7 @@
                 classes: tierObj.classes,
                 label: tierObj.label,
                 total: quote.total,
+                lookupKey: getPackageLookupKey(activeDuration, tierObj.classes),
                 perClassEffective: quote.perClassEffective
               });
             });
@@ -3924,7 +3914,7 @@
         { q: 'Do you teach children?', a: 'Yes. Both children and adults are welcome. A parent or guardian signs a minor swimmer waiver for anyone under 18.' },
         { q: 'What safety training does the team focus on?', a: 'Our instruction is built around safety: Lifeguard, CPR/AED, Water Safety Instructor and First Aid.' },
         { q: 'How do I book a lesson?', a: 'Create an account, sign the waiver, buy a lesson package, then choose an instructor and an open time on their calendar.' },
-        { q: 'How long are lessons?', a: 'Lessons are offered from 30 minutes up to 4 hours, in packages of 1, 4, 8, 12, 16 or 20 classes.' },
+        { q: 'How long are lessons?', a: 'Lessons are offered as 30, 45, 60 or 90 minute, or 2 hour, sessions, in packages of 1, 4, 8, 12, 16 or 20 classes.' },
         { q: 'How can I contact you?', a: 'Call or text 346-326-3650, or email swimwithStars@gmail.com.' }
       ];
       const openFaqIndexes = new Set();
@@ -3951,7 +3941,7 @@
 
                 <h1 class="hero-title font-display font-extrabold text-ocean-800 tracking-tight leading-tight mt-2 mb-3">
                   Private Swim Lessons
-                  <span class="block text-[#36BDD6]">In Your Own Pool</span>
+                  <span class="block sws-accent">In Your Own Pool</span>
                 </h1>
 
                 <button type="button" id="heroGetStartedBtn" class="hero-cta w-full max-w-3xl mx-auto px-4 rounded-full bg-ocean-600 hover:bg-ocean-800 text-white font-extrabold text-lg sm:text-2xl shadow-xl shadow-ocean-800/25 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
@@ -3967,7 +3957,7 @@
           </section>
 
           <svg class="hero-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
-            <path fill="#280430" d="M0 0H1440V60C1200 120 960 120 720 70C480 20 240 20 0 70Z"/>
+            <path fill="#e0f2fe" d="M0 0H1440V60C1200 120 960 120 720 70C480 20 240 20 0 70Z"/>
           </svg>
 
           <!-- ABOUT & CERTIFICATIONS + ZIP COVERAGE CHECKER -->
@@ -4005,7 +3995,7 @@
                   
                   </span>
                   <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-800 mb-4">
-                    Certified Instruction <span class="text-[#36BDD6]">Built Around Safety</span>
+                    Certified Instruction <span class="sws-accent">Built Around Safety</span>
                   </h2>
                   <p class="text-ocean-800 text-base sm:text-lg leading-relaxed mb-6">
                     Founded in Sugar Land, TX, Swim with Stars brings 1-on-1 coaching directly to your backyard pool or a nearby community pool across Fort Bend and surrounding neighborhoods.
@@ -4041,7 +4031,7 @@
               
                 </span>
                 <h2 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold text-ocean-800">
-                  Meet Our <span class="text-[#36BDD6]">Star Instructors</span>
+                  Meet Our <span class="sws-accent">Star Instructors</span>
                 </h2>
               </div>
 
@@ -4094,7 +4084,7 @@
           <section id="faq" class="py-14 md:py-20 bg-white border-b border-ocean-100 w-full">
             <div class="w-full max-w-3xl mx-auto px-3 sm:px-6">
               <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-800 text-center mb-8">
-                Frequently Asked <span class="text-[#36BDD6]">Questions</span>
+                Frequently Asked <span class="sws-accent">Questions</span>
               </h2>
               <div class="space-y-3">
                 ${HOMEPAGE_FAQS.map((item, i) => {
@@ -4166,7 +4156,7 @@
               
                 </span>
                 <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-ocean-800">
-                  Moments from the <span class="text-[#36BDD6]">Pool Deck</span>
+                  Moments from the <span class="sws-accent">Pool Deck</span>
                 </h2>
               </div>
 
@@ -4359,7 +4349,7 @@
           ? `
             <div class="space-y-2.5">
               ${clientBonusNotices.map(notice => `
-                <div class="rounded-2xl bg-gradient-to-r from-emerald-600 to-[#36BDD6] text-white px-4 sm:px-6 py-3.5 shadow-lg border-2 border-emerald-300 flex items-start sm:items-center justify-between gap-3">
+                <div class="rounded-2xl bg-gradient-to-r from-emerald-600 to-cyan-600 text-white px-4 sm:px-6 py-3.5 shadow-lg border-2 border-emerald-300 flex items-start sm:items-center justify-between gap-3">
                   <div class="flex items-start sm:items-center gap-3 text-xs sm:text-sm font-bold">
                     <span class="px-2.5 py-0.5 rounded-lg bg-white text-emerald-800 text-[11px] font-extrabold uppercase flex-shrink-0">
                       +${notice.count || 1} × ${notice.durationMins || 30}min Bonus
@@ -4991,7 +4981,7 @@
 
             <!-- SUBMIT A REVIEW SECTION AT VERY BOTTOM OF CLIENT PORTAL -->
             ${remainingReviews > 0 ? `
-              <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-ocean-100">
+              <div class="lg:w-3/5 bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-ocean-100">
                 <div class="max-w-3xl">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="px-3 py-1 rounded-full bg-cyan-100 text-cyan-800 text-xs font-extrabold uppercase">Client Feedback</span>
@@ -6903,11 +6893,11 @@
         const client = appState.clients.find(c => c.id === clientId);
         if (!client) return;
 
-        const allowed = [30, 60, 90, 120, 150, 180, 210, 240];
+        const allowed = PACKAGE_DURATIONS;
         const dur = Number(durationMins);
         const qty = Math.floor(Number(count) || 1);
         if (!allowed.includes(dur)) {
-          showToast('Pick A Lesson Length', 'Choose 30, 60, 90, 120, 150, 180, 210 or 240 minutes.', 'error');
+          showToast('Pick A Lesson Length', 'Choose 30, 45, 60, 90 or 120 minutes.', 'error');
           return;
         }
         if (qty < 1 || qty > 10) {
@@ -7798,7 +7788,7 @@
             return !isLessonOver(b, appState.employees.find(e => e.id === b.employeeId));
           })
           .sort((a, b) => (String(a.date) + String(a.startMins).padStart(5, '0')).localeCompare(String(b.date) + String(b.startMins).padStart(5, '0')));
-        const durations = [30, 60, 90, 120, 150, 180, 210, 240];
+        const durations = PACKAGE_DURATIONS;
 
         return `
           <div data-admin-collapsible="superuser" class="bg-white rounded-3xl p-6 shadow-md border border-emerald-200 space-y-5">
@@ -8663,9 +8653,8 @@
         const span = Math.max(hero.offsetHeight - header.offsetHeight, 1);
         const t = Math.min(Math.max((window.scrollY - span * 0.5) / (span * 0.5), 0), 1);
         const mix = (from, to) => Math.round(from + (to - from) * t);
-        header.style.backgroundColor = `rgba(${mix(41, 255)}, ${mix(6, 255)}, ${mix(64, 255)}, ${1 - 0.05 * t})`;
-        header.style.borderColor = `rgba(${mix(255, 233)}, ${mix(255, 213)}, 255, ${0.14 + 0.86 * t})`;
-        header.classList.toggle('nav-dark', t < 0.5);
+        header.style.backgroundColor = `rgba(${mix(240, 255)}, ${mix(249, 255)}, 255, ${1 - 0.05 * t})`;
+        header.style.borderColor = '#e0f2fe';
       }
 
       function bindStaticShellEvents() {
