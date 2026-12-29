@@ -4160,7 +4160,7 @@
                 </h2>
               </div>
 
-              <div id="poolCollageGrid" class="grid grid-cols-2 md:grid-cols-12 gap-3 sm:gap-5 auto-rows-[160px] sm:auto-rows-[210px]">
+              <div id="poolCollageGrid" >
                 ${renderCollageTiles()}
               </div>
             </div>
@@ -8674,30 +8674,15 @@
       function renderCollageTiles() {
         const photos = appState.collagePhotos;
         if (!photos.length) {
-          return '<p class="col-span-2 md:col-span-12 self-center text-center text-sm text-ocean-600">Pictures from our swimmers will appear here soon.</p>';
+          return '<p class="py-10 text-center text-sm text-ocean-600">Pictures from our swimmers will appear here soon.</p>';
         }
-        // Every row adds up to 12 columns (rows of 3 or 2), so there are no gaps or stretched strips
-        const n = photos.length;
-        const sizes = [];
-        for (let left = n; left > 0;) {
-          const size = left === 4 || left === 2 ? 2 : Math.min(3, left);
-          sizes.push(size);
-          left -= size;
-        }
-        const patterns = { 3: [[5, 4, 3], [3, 5, 4], [4, 3, 5]], 2: [[7, 5], [5, 7]], 1: [[6]] };
-        const spans = sizes.flatMap((size, row) => patterns[size][row % patterns[size].length]);
-        const spanClass = { 3: 'md:col-span-3', 4: 'md:col-span-4', 5: 'md:col-span-5', 6: 'md:col-span-6 md:col-start-4', 7: 'md:col-span-7' };
-        const shapes = ['rounded-3xl', 'rounded-2xl', 'rounded-[2rem]'];
-        return photos.map((photo, idx) => {
-          const span = spans[idx];
-          const mobile = n % 2 === 1 && idx === n - 1 ? 'col-span-2' : 'col-span-1';
-          const tall = n < 3 ? 'row-span-2' : 'row-span-1';
-          return `
-            <figure class="${mobile} ${spanClass[span]} ${tall} ${shapes[idx % 3]} relative overflow-hidden shadow-lg border-4 border-ocean-50 bg-ocean-100">
-              <img src="${escapeHtml(photo.url)}" alt="Photo from the pool deck" loading="lazy" class="w-full h-full object-cover" />
-            </figure>
-          `;
-        }).join('');
+        // Columns keep every picture in its original shape: nothing is cropped
+        const columns = photos.length === 1 ? 'columns-1 max-w-xl mx-auto' : photos.length === 2 ? 'columns-2 max-w-4xl mx-auto' : 'columns-2 md:columns-3';
+        return `<div class="${columns} gap-3 sm:gap-5">${photos.map(photo => `
+          <figure class="break-inside-avoid mb-3 sm:mb-5">
+            <img src="${escapeHtml(photo.url)}" alt="Photo from the pool deck" loading="lazy" class="block w-full h-auto rounded-3xl shadow-lg" />
+          </figure>
+        `).join('')}</div>`;
       }
 
       function renderPoolPhotoSubmitCard(extraClass = '') {
@@ -8722,7 +8707,7 @@
         if (!rows.length) return `<p class="text-xs text-ocean-600">${emptyText}</p>`;
         return `<div class="grid grid-cols-2 md:grid-cols-4 gap-3">${rows.map(r => `
           <div class="rounded-2xl border border-ocean-200 p-2 space-y-2">
-            <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(r.url)}" alt="Submitted picture" class="w-full h-32 object-cover rounded-xl" /></a>
+            <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(r.url)}" alt="Submitted picture" class="w-full h-32 object-contain bg-ocean-50 rounded-xl" /></a>
             <p class="text-[11px] font-bold text-ocean-800 truncate">${escapeHtml(r.submitter_name || 'Unknown')} • ${r.status === 'approved' ? 'Published' : 'Pending'}</p>
             <div class="flex gap-2">
               ${r.status === 'pending' ? `<button type="button" data-pool-approve="${r.id}" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Approve</button>` : ''}
@@ -8769,22 +8754,37 @@
         });
       }
 
-      // Re-encodes to a smaller JPEG, which also strips location data from the original file
+      // Keeps the original shape and as much quality as the 5 MB upload limit allows.
+      // Re-saving as JPEG also strips location data from the original file.
       function preparePoolPhoto(file) {
         return new Promise((resolve, reject) => {
           const url = URL.createObjectURL(file);
           const img = new Image();
           img.onload = () => {
-            const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+            // 16 million pixels is the largest canvas iPhones can draw
+            let scale = Math.min(1, Math.sqrt(16000000 / (img.naturalWidth * img.naturalHeight)));
+            let quality = 0.95;
             const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.naturalWidth * scale);
-            canvas.height = Math.round(img.naturalHeight * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            URL.revokeObjectURL(url);
-            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not process picture')), 'image/jpeg', 0.85);
+            const encode = () => {
+              canvas.width = Math.round(img.naturalWidth * scale);
+              canvas.height = Math.round(img.naturalHeight * scale);
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#fff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              canvas.toBlob(blob => {
+                if (blob && blob.size > 5000000) {
+                  if (quality > 0.89) quality -= 0.03;
+                  else scale *= 0.9;
+                  encode();
+                  return;
+                }
+                URL.revokeObjectURL(url);
+                if (blob) resolve(blob);
+                else reject(new Error('Could not process picture'));
+              }, 'image/jpeg', quality);
+            };
+            encode();
           };
           img.onerror = () => {
             URL.revokeObjectURL(url);
