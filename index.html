@@ -3728,9 +3728,9 @@
         button.disabled = false;
         button.textContent = label;
 
-        if (result.url) {
+        if (result.clientSecret) {
           closeDemoPaymentModal();
-          goToStripe(result.url);
+          await openCardForm(result);
           return;
         }
         if (result.declined) {
@@ -3814,15 +3814,74 @@
         return !!billing && billing.userId === appState.currentUser?.id && !!billing.card?.bookings_paused;
       }
 
-      // Stripe's page refuses to load inside a frame (e.g. a site builder preview), so open it in a new tab there
-      function goToStripe(url) {
-        if (window.self === window.top) {
-          window.location.assign(url);
-          return;
+      // Card entry: Stripe's embedded form inside our page. Card numbers go straight to Stripe.
+      let stripeJsPromise = null;
+      let billingCardForm = null;
+
+      function loadStripeJs() {
+        if (window.Stripe) return Promise.resolve();
+        if (!stripeJsPromise) {
+          stripeJsPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://js.stripe.com/endive/stripe.js';
+            script.onload = () => resolve();
+            script.onerror = () => {
+              stripeJsPromise = null;
+              script.remove();
+              reject(new Error('Stripe did not load'));
+            };
+            document.head.appendChild(script);
+          });
         }
-        showBillingDialog('Continue to Stripe', 'Stripe opens in a new tab to keep your card details secure.', 'Open secure page', () => {
-          window.open(url, '_blank', 'noopener');
-        });
+        return stripeJsPromise;
+      }
+
+      function closeCardForm() {
+        billingCardForm?.destroy();
+        billingCardForm = null;
+        document.getElementById('billingCardFormOverlay')?.remove();
+      }
+
+      async function openCardForm({ clientSecret, sessionId }) {
+        closeCardForm();
+        const overlay = document.createElement('div');
+        overlay.id = 'billingCardFormOverlay';
+        overlay.className = 'fixed inset-0 z-[290] flex justify-center overflow-y-auto bg-black/50 p-3 sm:p-6';
+        overlay.innerHTML = `
+          <div role="dialog" aria-modal="true" aria-labelledby="billingCardFormTitle" class="w-full max-w-lg my-auto h-fit bg-white rounded-3xl p-4 sm:p-6 shadow-2xl border border-ocean-100 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 id="billingCardFormTitle" class="font-display text-lg font-extrabold text-ocean-800">Your card</h3>
+              <button type="button" data-billing-close class="text-ocean-400 hover:text-ocean-800 p-1 rounded-lg hover:bg-ocean-50 font-bold text-sm" aria-label="Close">✕</button>
+            </div>
+            <div id="billingCardFormMount" class="min-h-[320px] text-sm text-ocean-600">Loading secure card form...</div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+        overlay.querySelector('[data-billing-close]').addEventListener('click', closeCardForm);
+        try {
+          await loadStripeJs();
+          const form = await window.Stripe(API_CONFIG.stripe.publishableKey).createEmbeddedCheckoutPage({
+            fetchClientSecret: async () => clientSecret,
+            onComplete: () => {
+              closeCardForm();
+              // Kept in the address until confirmed, so a reload retries if the connection drops
+              history.replaceState(null, '', `${window.location.pathname}?billing_session=${encodeURIComponent(sessionId)}${window.location.hash}`);
+              resumeBilling();
+            }
+          });
+          if (!overlay.isConnected) {
+            form.destroy();
+            return;
+          }
+          billingCardForm = form;
+          const mount = overlay.querySelector('#billingCardFormMount');
+          mount.textContent = '';
+          form.mount(mount);
+        } catch (err) {
+          console.warn('Unable to show the card form:', err);
+          closeCardForm();
+          showToast('Card Form Unavailable', 'The secure card form could not load. Please try again.', 'error');
+        }
       }
 
       function showBillingDialog(title, message, actionLabel, onAction) {
@@ -3850,8 +3909,9 @@
 
       async function startCardUpdate() {
         const result = await callBilling({ action: 'update_card', returnUrl: getBillingReturnUrl() });
-        if (result.url) {
-          goToStripe(result.url);
+        if (result.clientSecret) {
+          closeDemoPaymentModal();
+          await openCardForm(result);
           return;
         }
         showToast('Card Not Updated', result.error || 'Please try again.', 'error');
@@ -4089,13 +4149,13 @@
           cardLine.classList.remove('hidden');
         }
         if (billing.purchases.length === 0) {
-          note.textContent = `You are not charged today. Save your card on Stripe's secure page and your lessons are added. $${pkg.total} is charged after your first lesson from this package has ended.`;
+          note.textContent = `You are not charged today. Enter your card in Stripe's secure form and your lessons are added. $${pkg.total} is charged after your first lesson from this package has ended.`;
           button.textContent = 'Save card & get lessons';
         } else if (card) {
           note.textContent = `Your saved card is charged $${pkg.total} as soon as you click Pay.`;
           button.textContent = `Pay $${pkg.total} now`;
         } else {
-          note.textContent = `Enter your card on Stripe's secure page. $${pkg.total} is charged right away.`;
+          note.textContent = `Enter your card in Stripe's secure form. $${pkg.total} is charged right away.`;
           button.textContent = 'Continue to payment';
         }
       }
